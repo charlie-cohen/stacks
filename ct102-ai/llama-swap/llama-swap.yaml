@@ -68,7 +68,7 @@ models:
       llama-server --port ${PORT}
       --model /models/Qwen3-Reranker-4B-Q4_K_M.gguf
       --reranking --pooling rank --embedding -ngl 99
-      -c 2048 -np 1 -b 1024 -ub 1024
+      -c 4096 -np 1 -b 4096 -ub 4096 # each query+chunk pair must fit in one ubatch; 2048 rejected ~1.5k-word chunks
 
   "task":
     aliases: ["compact"] # also serves Open WebUI's context compaction
