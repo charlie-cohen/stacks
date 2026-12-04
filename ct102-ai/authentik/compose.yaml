@@ -37,3 +37,4 @@ services:
       - ./data:/data
       - ./certs:/certs
       - ./custom-templates:/templates
+      - ./blueprints:/blueprints/custom # homelab.yaml: enrollment, MFA, app providers

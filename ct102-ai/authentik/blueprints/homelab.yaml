@@ -1,0 +1,198 @@
+# Homelab setup for authentik, applied automatically by the worker from /blueprints/custom.
+# - Invite-only sign-up flow ("invite-enrollment"): username, name, email, password.
+# - Every login must use a second factor; users without one are asked to add a passkey or TOTP.
+# - Open WebUI as an OIDC app, open to the homelab-users group and authentik admins.
+# Hostnames come from .env (OPENWEBUI_HOST) so nothing private lives in this file.
+version: 1
+metadata:
+  name: Homelab - invite enrollment, MFA, Open WebUI
+entries:
+  # ---------- Groups ----------
+  - model: authentik_core.group
+    id: group-users
+    identifiers:
+      name: homelab-users
+
+  # ---------- Invite-only enrollment ----------
+  - model: authentik_stages_prompt.prompt
+    id: field-username
+    identifiers:
+      name: invite-field-username
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      placeholder: Username
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: field-name
+    identifiers:
+      name: invite-field-name
+    attrs:
+      field_key: name
+      label: Full name
+      type: text
+      required: true
+      placeholder: Full name
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: field-email
+    identifiers:
+      name: invite-field-email
+    attrs:
+      field_key: email
+      label: Email
+      type: email
+      required: true
+      placeholder: Email
+      order: 2
+  - model: authentik_stages_prompt.prompt
+    id: field-password
+    identifiers:
+      name: invite-field-password
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      placeholder: Password
+      order: 3
+  - model: authentik_stages_prompt.prompt
+    id: field-password-repeat
+    identifiers:
+      name: invite-field-password-repeat
+    attrs:
+      field_key: password_repeat
+      label: Password (again)
+      type: password
+      required: true
+      placeholder: Password (again)
+      order: 4
+
+  - model: authentik_policies_password.passwordpolicy
+    id: password-policy
+    identifiers:
+      name: invite-password-policy
+    attrs:
+      password_field: password
+      length_min: 12
+      check_static_rules: true
+      check_have_i_been_pwned: true
+      hibp_allowed_count: 0
+      check_zxcvbn: true
+      zxcvbn_score_threshold: 2
+      error_message: Choose a longer or less common password.
+
+  - model: authentik_stages_invitation.invitationstage
+    id: stage-invitation
+    identifiers:
+      name: invite-enrollment-invitation
+    attrs:
+      continue_flow_without_invitation: false
+  - model: authentik_stages_prompt.promptstage
+    id: stage-prompt
+    identifiers:
+      name: invite-enrollment-prompt
+    attrs:
+      fields:
+        - !KeyOf field-username
+        - !KeyOf field-name
+        - !KeyOf field-email
+        - !KeyOf field-password
+        - !KeyOf field-password-repeat
+      validation_policies:
+        - !KeyOf password-policy
+  - model: authentik_stages_user_write.userwritestage
+    id: stage-write
+    identifiers:
+      name: invite-enrollment-user-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      create_users_group: !KeyOf group-users
+  - model: authentik_stages_user_login.userloginstage
+    id: stage-login
+    identifiers:
+      name: invite-enrollment-login
+
+  - model: authentik_flows.flow
+    id: flow-enrollment
+    identifiers:
+      slug: invite-enrollment
+    attrs:
+      name: Invite enrollment
+      title: Create your account
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-invitation
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-prompt
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-write
+      order: 30
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-login
+      order: 40
+
+  # ---------- Require a second factor at login ----------
+  # Edits the stock MFA stage of the default login flow: instead of skipping users
+  # with no second factor, it makes them set up a passkey or an authenticator app.
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    identifiers:
+      name: default-authentication-mfa-validation
+    attrs:
+      not_configured_action: configure
+      device_classes: [webauthn, totp, static]
+      configuration_stages:
+        - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
+        - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
+
+  # ---------- Open WebUI (OIDC) ----------
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-openwebui
+    identifiers:
+      name: Open WebUI
+    attrs:
+      client_type: confidential
+      client_id: open-webui
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://%s/oauth/oidc/callback", !Env OPENWEBUI_HOST]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+  - model: authentik_core.application
+    id: app-openwebui
+    identifiers:
+      slug: open-webui
+    attrs:
+      name: Open WebUI
+      provider: !KeyOf provider-openwebui
+      meta_launch_url: !Format ["https://%s", !Env OPENWEBUI_HOST]
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-openwebui
+      group: !KeyOf group-users
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-openwebui
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 1
