@@ -88,8 +88,9 @@ $bstr   = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
     if ($plain) {
-        & $wacs --vaultstore --vaultkey $VaultKey --vaultsecret $plain | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'simple-acme could not store the token.' }
+        # --vaultkey takes the full vault URI; a bare name is rejected (but still exits 0).
+        $out = & $wacs --vaultstore --vaultkey "vault://json/$VaultKey" --vaultsecret $plain 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0 -or $out -match 'Argument --vault|\[EROR\]|error') { throw "simple-acme could not store the token:`n$out" }
         Write-Host "Token stored as vault://json/$VaultKey"
     }
 } finally {
