@@ -20,17 +20,23 @@ prune=(-name node_modules -o -name .git -o -name data -o -name models -o -name v
 for root in "${roots[@]}"; do
   [ -d "$root" ] || { warn "$root does not exist"; continue; }
 
-  # 1. Secret files and their backups: mode 600.
+  # 1. Secret files and every backup (<file>.bak*): mode 600.
   while IFS= read -r -d '' f; do
     mode=$(stat -c '%a' "$f")
     [ "$mode" = "600" ] || fail "$f is mode $mode (want 600)"
   done < <(find "$root" \( "${prune[@]}" \) -prune -o -type f \
-             \( -name '.env' -o -name '*.env' -o -name '.env.bak*' -o -name '*.env.bak*' \) -print0)
+             \( -name '.env' -o -name '*.env' -o -name '*.bak*' \) -print0)
 
-  # 2. Backups older than 7 days.
+  # 2. Backups older than 7 days. The date in the name wins, since cp -p keeps the old mtime.
+  cutoff=$(date -d '7 days ago' +%Y-%m-%d)
   while IFS= read -r -d '' f; do
-    warn "$f is older than 7 days (delete once the change is verified)"
-  done < <(find "$root" \( "${prune[@]}" \) -prune -o -type f -name '*.bak*' -mtime +7 -print0)
+    d=$(grep -oE 'bak-[0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$f" | head -1 | cut -c5-)
+    if [ -n "$d" ]; then
+      [[ "$d" < "$cutoff" ]] && warn "$f is older than 7 days (delete once the change is verified)"
+    elif [ -n "$(find "$f" -mtime +7)" ]; then
+      warn "$f is older than 7 days, and its name has no bak-YYYY-MM-DD date"
+    fi
+  done < <(find "$root" \( "${prune[@]}" \) -prune -o -type f -name '*.bak*' -print0)
 
   # 3. Compose files must reference secrets as ${VAR}, never as typed-in values.
   while IFS= read -r -d '' f; do
@@ -52,7 +58,9 @@ for root in "${roots[@]}"; do
     if [ -n "$tracked" ]; then
       while IFS= read -r t; do fail "$repo tracks $t in git (git rm --cached it)"; done <<<"$tracked"
     fi
-    git -C "$repo" check-ignore -q .env 2>/dev/null || warn "$repo/.gitignore does not ignore .env"
+    if ls "$repo"/*/compose.y*ml "$repo"/compose.y*ml >/dev/null 2>&1; then
+      git -C "$repo" check-ignore -q .env 2>/dev/null || warn "$repo/.gitignore does not ignore .env"
+    fi
   done < <(find "$root" -maxdepth 3 -type d -name .git -print0)
 done
 
