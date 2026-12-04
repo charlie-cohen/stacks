@@ -44,6 +44,7 @@ The blueprint is declarative: the worker re-applies it, so changes belong in the
 1. Admin interface → **Directory → Invitations → Create**.
 2. Name it after the person, set **Flow** to `invite-enrollment`, tick **Single use**, and set an expiry (7 days is plenty).
 3. Open the invitation and copy its link (it looks like `https://auth.<domain>/if/flow/invite-enrollment/?itoken=...`). Send it to them.
+   The link works once: a single-use invite is spent as soon as the page first loads. Tell them to open it in a private window while logged out and finish in one go; if they reload or lose the page, make a new invite.
 4. They create their account, and on first login they're asked to add a passkey or authenticator app.
 5. To give access to an app, add the user to that app's group (today, `homelab-users` covers Open WebUI).
 
