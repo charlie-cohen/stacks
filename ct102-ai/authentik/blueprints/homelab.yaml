@@ -110,6 +110,7 @@ entries:
     attrs:
       user_creation_mode: always_create
       create_users_as_inactive: false
+      user_type: internal # external users can't open the "My applications" page
       create_users_group: !KeyOf group-users
   # New users add a passkey or authenticator app before their first login finishes.
   - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
