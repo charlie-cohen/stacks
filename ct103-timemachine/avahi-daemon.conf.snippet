@@ -1,5 +1,7 @@
-# Changes to /etc/avahi/avahi-daemon.conf on CT 103, [server] section.
+# Changes to /etc/avahi/avahi-daemon.conf on CT 103.
 # Advertise IPv4 only, so Macs don't try an IPv6 address that Samba refuses.
 [server]
 use-ipv6=no
+
+[publish]
 publish-aaaa-on-ipv4=no
