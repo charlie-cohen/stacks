@@ -1,7 +1,0 @@
-# Override for the legal model test: points llama-swap at the test config.
-#   start:  docker compose -f compose.yaml -f compose.legal-test.yaml up -d
-#   revert: docker compose up -d
-services:
-  llama-swap:
-    environment:
-      LLAMA_SWAP_CONFIG: /models/llama-swap.legal-test.yaml

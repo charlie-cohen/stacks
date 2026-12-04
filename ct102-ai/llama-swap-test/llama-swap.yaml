@@ -1,8 +1,6 @@
-# TEST CONFIG: big main model on BOTH GPUs, helpers swapped in for RAG.
-# Used only while evaluating models for a client build. Start it with:
-#   docker compose -f compose.yaml -f compose.legal-test.yaml up -d
-# Go back to the normal config with:
-#   docker compose up -d
+# TEST llama-swap: big main model on BOTH GPUs, RAG helpers swapped in.
+# Runs as its own container (llama-swap-test), never at the same time as the
+# normal llama-swap. Switch with ./switch.sh test | ./switch.sh normal.
 #
 # How it behaves: one group, swap: true, so exactly one model runs at a time and
 # it gets both cards. A RAG question in Open WebUI runs

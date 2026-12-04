@@ -1,0 +1,36 @@
+# Test llama-swap on CT 102. Same image, same model files, its own config.
+# It takes over the name `llama-swap` on the `ai` network and host port 9292,
+# so Open WebUI and LAN clients need no changes. Only run one of the two:
+#   ./switch.sh test     stop normal llama-swap, start this one
+#   ./switch.sh normal   stop this one, start normal llama-swap
+services:
+  llama-swap-test:
+    image: ghcr.io/mostlygeek/llama-swap:unified-cuda13
+    container_name: llama-swap-test
+    gpus: all
+    restart: unless-stopped
+    ports:
+      - "9292:8080"
+    volumes:
+      - ../llama-swap/models:/models:ro # shared GGUFs (normal stack's folder)
+      - ./llama-swap.yaml:/config/llama-swap.yaml:ro
+    networks:
+      ai:
+        aliases:
+          - llama-swap # same name Open WebUI already uses
+    environment:
+      LLAMA_SWAP_CONFIG: /config/llama-swap.yaml
+      LLAMA_SWAP_LISTEN: 0.0.0.0:8080
+      LLAMA_SWAP_WATCH_CONFIG: "false"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    user: "1000:1000"
+
+networks:
+  ai:
+    external: true
