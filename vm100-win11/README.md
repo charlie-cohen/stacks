@@ -11,6 +11,7 @@ A Windows 11 VM on Proxmox that I reach with Remote Desktop, at home and over Wi
 | Renewal | simple-acme's scheduled task (runs as SYSTEM, renews about every 55 days) re-runs the bind hook |
 | Bind hook | `Set-RdpCert.ps1`: grants NETWORK SERVICE read on the key, sets the listener's certificate through WMI |
 | Sign-in | Network Level Authentication required |
+| Reachable from | Optional `-AllowFrom` scopes the built-in Remote Desktop firewall rules to the LAN and VPN subnets; the router also only passes 3389 from those networks |
 
 ## Why this design
 
@@ -26,7 +27,7 @@ A Windows 11 VM on Proxmox that I reach with Remote Desktop, at home and over Wi
 3. **On the VM**, in PowerShell as Administrator, from a folder holding both scripts:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Install-RdpCert.ps1 -HostName <win11-name>
+   powershell -ExecutionPolicy Bypass -File .\Install-RdpCert.ps1 -HostName <win11-name> -AllowFrom <lan-cidr>,<trusted-cidr>,<vpn-cidr>
    ```
 
    Paste the token when asked (it isn't echoed). The script installs simple-acme, issues the certificate, binds it, creates the renewal task and prints a summary.

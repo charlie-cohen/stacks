@@ -18,17 +18,24 @@
   - Makes sure Network Level Authentication is required.
   Safe to rerun: it reuses what is already installed.
 
+.PARAMETER AllowFrom
+  Optional list of subnets (CIDR) allowed to reach RDP. Scopes the built-in
+  "Remote Desktop" Windows Firewall rules to them; everything else is refused.
+
 .PARAMETER HostName
   The DNS name you will type in the Remote Desktop client, e.g. win11.lan.example.com.
   It must be in a Cloudflare zone the token can edit.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\Install-RdpCert.ps1 -HostName win11.lan.example.com
+  powershell -ExecutionPolicy Bypass -File .\Install-RdpCert.ps1 -HostName win11.lan.example.com -AllowFrom 10.0.0.0/24,10.0.1.0/24
 #>
 param(
     [Parameter(Mandatory = $true)]
     [string]$HostName,
-    [string]$VaultKey = 'cloudflare-dns'
+    [string]$VaultKey = 'cloudflare-dns',
+    # Optional: only accept RDP from these networks (Windows Firewall), e.g. LAN + VPN subnets.
+    [string[]]$AllowFrom
 )
 $ErrorActionPreference = 'Stop'
 
@@ -108,7 +115,14 @@ if ($ts.UserAuthenticationRequired -ne 1) {
     Invoke-CimMethod -InputObject $ts -MethodName SetUserAuthenticationRequired -Arguments @{ UserAuthenticationRequired = 1 } | Out-Null
 }
 
-# 7. Report.
+# 7. Optionally limit who can reach RDP (built-in "Remote Desktop" rule group).
+# (powershell -File passes "a,b,c" as one string, so split it here.)
+$AllowFrom = @($AllowFrom -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($AllowFrom.Count -gt 0) {
+    Get-NetFirewallRule -Group '@FirewallAPI.dll,-28752' | Set-NetFirewallRule -RemoteAddress $AllowFrom
+}
+
+# 8. Report.
 $ts   = Get-CimInstance -Namespace root\cimv2\TerminalServices -ClassName Win32_TSGeneralSetting -Filter "TerminalName='RDP-Tcp'"
 $cert = Get-Item "Cert:\LocalMachine\My\$($ts.SSLCertificateSHA1Hash)" -ErrorAction SilentlyContinue
 $task = Get-ScheduledTask -TaskPath '\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like '*acme*' }
@@ -117,3 +131,5 @@ Write-Host "RDP certificate : $($cert.Subject)  issued by $($cert.Issuer)"
 Write-Host "Valid until     : $($cert.NotAfter)"
 Write-Host "NLA required    : $([bool]$ts.UserAuthenticationRequired)"
 Write-Host "Renewal task    : $(($task | Select-Object -First 1).TaskName)"
+$scope = (Get-NetFirewallRule -Group '@FirewallAPI.dll,-28752' | Where-Object Enabled -eq 'True' | Get-NetFirewallAddressFilter | Select-Object -First 1).RemoteAddress
+Write-Host "RDP allowed from: $($scope -join ', ')"
