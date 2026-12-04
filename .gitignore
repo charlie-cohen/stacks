@@ -1,0 +1,3 @@
+# Real secrets stay on the hosts. Commit only .env.example files.
+.env
+**/.env

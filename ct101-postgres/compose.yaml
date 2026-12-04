@@ -1,7 +1,9 @@
+# PostgreSQL + pgvector and pgAdmin for CT 101, the shared database for Open WebUI, Nextcloud and NPM.
+# Copy postgres.env.example to postgres.env and fill it in.
 services:
   postgres:
     container_name: postgres
-    image: postgres
+    image: pgvector/pgvector:pg18 # pgvector is needed for Open WebUI's RAG
     env_file:
       - ./postgres.env
     volumes:

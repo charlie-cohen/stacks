@@ -1,0 +1,13 @@
+# Runs Nextcloud's task processing worker (used by the Assistant). Install on CT 104:
+#   cp nc-taskworker.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now nc-taskworker
+[Unit]
+Description=Nextcloud task processing worker
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStart=/usr/bin/docker exec -u www-data nextcloud php occ background-job:worker -t 60 'OC\TaskProcessing\SynchronousBackgroundJob'
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

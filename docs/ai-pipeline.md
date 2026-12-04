@@ -26,9 +26,11 @@ flowchart LR
 | Role | Model |
 | --- | --- |
 | Chat | gpt-oss-20b |
-| Embeddings | embeddinggemma-2 |
+| Code | Devstral Small 2 24B |
+| Embeddings | Qwen3-Embedding-4B |
 | Reranking | Qwen3-Reranker-4B |
-| Small tasks | qwen2.5:3b |
+| Small tasks | Qwen3-4B-Instruct-2507 |
+| Image descriptions | Qwen3-VL-8B |
 
 ## Retrieval settings
 
@@ -36,7 +38,9 @@ flowchart LR
 - Retrieve top 12, rerank to top 5
 - Hybrid search (meaning plus keyword)
 
-## GPU and model management (planned)
+## GPU and model management
+
+The live config is [`ct102-ai/llama-swap/llama-swap.yaml`](../ct102-ai/llama-swap/llama-swap.yaml).
 
 
 ```mermaid
@@ -51,7 +55,7 @@ flowchart TB
   end
   subgraph g2["RTX 4080: one large model at a time"]
     c["Chat model"]
-    k["Code model (to be chosen)"]
+    k["Code model (Devstral)"]
     s["Specialists, on request"]
   end
 ```
@@ -62,7 +66,7 @@ flowchart TB
 
 ## Status
 
-The pipeline ran end to end on an earlier build. I am consolidating all inference into one Docker container on Proxmox.
+All inference runs in one Docker container (CT 102) on Proxmox. Retrieval, reranking and Docling ingest work end to end.
 
 ## Results
 

@@ -1,0 +1,32 @@
+# llama-swap on CT 102: one OpenAI-compatible endpoint that loads, unloads and routes every model.
+# Models and llama-swap.yaml both live in ./models on the host (bind mount, survives `down -v`).
+# Inside the `ai` network other containers use http://llama-swap:8080/v1.
+# From the LAN it is http://<ct102-ip>:9292/v1.
+services:
+  llama-swap:
+    image: ghcr.io/mostlygeek/llama-swap:unified-cuda13
+    container_name: llama-swap
+    gpus: all
+    restart: unless-stopped
+    ports:
+      - "9292:8080"
+    volumes:
+      - ./models:/models:ro
+    networks:
+      - ai
+    environment:
+      LLAMA_SWAP_CONFIG: /models/llama-swap.yaml
+      LLAMA_SWAP_LISTEN: 0.0.0.0:8080
+      LLAMA_SWAP_WATCH_CONFIG: "false" # restart the container after editing the config
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    user: "1000:1000"
+
+networks:
+  ai:
+    external: true

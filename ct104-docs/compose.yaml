@@ -1,0 +1,54 @@
+# Office stack on CT 104: Nextcloud, ONLYOFFICE, Redis and ClamAV.
+# Nextcloud's database is PostgreSQL on CT 101. Public access goes through the Cloudflare tunnel.
+services:
+  nextcloud:
+    container_name: nextcloud
+    image: nextcloud:stable
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      POSTGRES_HOST: ${PG_HOST}
+      POSTGRES_DB: ${PG_DB}
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      REDIS_HOST: redis
+      NEXTCLOUD_TRUSTED_DOMAINS: ${HOST_IP}
+    volumes:
+      - ./nextcloud:/var/www/html
+    depends_on:
+      - redis
+
+  redis:
+    container_name: redis
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  onlyoffice:
+    container_name: onlyoffice
+    image: onlyoffice/documentserver
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      JWT_ENABLED: "true"
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET}
+      # Lets ONLYOFFICE call Nextcloud on a private LAN IP
+      ALLOW_META_IP_ADDRESS: "true"
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+    volumes:
+      - ./onlyoffice/logs:/var/log/onlyoffice
+      - ./onlyoffice/data:/var/www/onlyoffice/Data
+      - ./onlyoffice/lib:/var/lib/onlyoffice
+      - ./onlyoffice/db:/var/lib/postgresql
+
+  # Nextcloud's files_antivirus app runs in daemon mode against this (host clamav, port 3310).
+  clamav:
+    image: clamav/clamav:stable
+    container_name: clamav
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+
+volumes:
+  clamav-db:

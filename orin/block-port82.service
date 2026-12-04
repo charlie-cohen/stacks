@@ -1,0 +1,15 @@
+# Blocks AdGuard Home's plain-HTTP admin port (82) from the network on every boot.
+# Loopback stays allowed. Only this rule is managed, so Docker's own iptables chains are left alone.
+[Unit]
+Description=Block AdGuard plain-HTTP port 82 from the network
+After=network-pre.target
+Before=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'iptables -C INPUT ! -i lo -p tcp --dport 82 -j REJECT --reject-with tcp-reset 2>/dev/null || iptables -I INPUT ! -i lo -p tcp --dport 82 -j REJECT --reject-with tcp-reset'
+ExecStart=/bin/sh -c 'ip6tables -C INPUT ! -i lo -p tcp --dport 82 -j REJECT --reject-with tcp-reset 2>/dev/null || ip6tables -I INPUT ! -i lo -p tcp --dport 82 -j REJECT --reject-with tcp-reset'
+
+[Install]
+WantedBy=multi-user.target
