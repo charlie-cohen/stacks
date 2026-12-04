@@ -1,0 +1,40 @@
+# authentik on CT 102: one login (password + passkey/2FA) that the other apps trust over OIDC.
+# The database is the shared PostgreSQL on CT 101 (see .env). Since 2025.10 authentik needs no Redis.
+# Copy .env.example to .env and fill it in. Public URL comes through the Cloudflare tunnel.
+name: authentik
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:${AUTHENTIK_TAG:-2026.11.0}
+  env_file:
+    - .env
+  restart: unless-stopped
+  shm_size: 512mb
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  server:
+    <<: *authentik
+    container_name: authentik-server
+    command: server
+    ports:
+      - "9000:9000" # HTTP, what the tunnel points at
+      - "9443:9443" # HTTPS with a self-signed cert, LAN only
+    volumes:
+      - ./data:/data
+      - ./custom-templates:/templates
+
+  worker:
+    <<: *authentik
+    container_name: authentik-worker
+    command: worker
+    # No docker.sock mount: we only use OIDC/SAML providers, not managed outposts,
+    # so the worker never needs control of the Docker daemon.
+    volumes:
+      - ./data:/data
+      - ./certs:/certs
+      - ./custom-templates:/templates
+      - ./blueprints:/blueprints/custom # homelab.yaml: enrollment, MFA, app providers

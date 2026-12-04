@@ -1,0 +1,326 @@
+# Homelab setup for authentik, applied automatically by the worker from /blueprints/custom.
+# - Invite-only sign-up flow ("invite-enrollment"): username, name, email, password, then a passkey or TOTP.
+# - Every login must use a second factor; users without one are asked to add a passkey or TOTP.
+# - Open WebUI and Nextcloud as OIDC apps, open to the homelab-users group and authentik admins.
+# - Proxmox VE as an OIDC app for authentik admins, with a pve-admins entitlement for its groups claim.
+# Hostnames come from .env (OPENWEBUI_HOST, NEXTCLOUD_*, PROXMOX_*) so nothing private lives in this file.
+version: 1
+metadata:
+  name: Homelab - invite enrollment, MFA, apps
+entries:
+  # ---------- Groups ----------
+  - model: authentik_core.group
+    id: group-users
+    identifiers:
+      name: homelab-users
+
+  # ---------- Invite-only enrollment ----------
+  - model: authentik_stages_prompt.prompt
+    id: field-username
+    identifiers:
+      name: invite-field-username
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      placeholder: Username
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: field-name
+    identifiers:
+      name: invite-field-name
+    attrs:
+      field_key: name
+      label: Full name
+      type: text
+      required: true
+      placeholder: Full name
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: field-email
+    identifiers:
+      name: invite-field-email
+    attrs:
+      field_key: email
+      label: Email
+      type: email
+      required: true
+      placeholder: Email
+      order: 2
+  - model: authentik_stages_prompt.prompt
+    id: field-password
+    identifiers:
+      name: invite-field-password
+    attrs:
+      field_key: password
+      label: Password
+      type: password
+      required: true
+      placeholder: Password
+      order: 3
+  - model: authentik_stages_prompt.prompt
+    id: field-password-repeat
+    identifiers:
+      name: invite-field-password-repeat
+    attrs:
+      field_key: password_repeat
+      label: Password (again)
+      type: password
+      required: true
+      placeholder: Password (again)
+      order: 4
+
+  - model: authentik_policies_password.passwordpolicy
+    id: password-policy
+    identifiers:
+      name: invite-password-policy
+    attrs:
+      password_field: password
+      length_min: 12
+      check_static_rules: true
+      check_have_i_been_pwned: true
+      hibp_allowed_count: 0
+      check_zxcvbn: true
+      zxcvbn_score_threshold: 2
+      error_message: Choose a longer or less common password.
+
+  - model: authentik_stages_invitation.invitationstage
+    id: stage-invitation
+    identifiers:
+      name: invite-enrollment-invitation
+    attrs:
+      continue_flow_without_invitation: false
+  - model: authentik_stages_prompt.promptstage
+    id: stage-prompt
+    identifiers:
+      name: invite-enrollment-prompt
+    attrs:
+      fields:
+        - !KeyOf field-username
+        - !KeyOf field-name
+        - !KeyOf field-email
+        - !KeyOf field-password
+        - !KeyOf field-password-repeat
+      validation_policies:
+        - !KeyOf password-policy
+  - model: authentik_stages_user_write.userwritestage
+    id: stage-write
+    identifiers:
+      name: invite-enrollment-user-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      user_type: internal # external users can't open the "My applications" page
+      create_users_group: !KeyOf group-users
+  # New users add a passkey or authenticator app before their first login finishes.
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    id: stage-mfa
+    identifiers:
+      name: invite-enrollment-mfa
+    attrs:
+      not_configured_action: configure
+      device_classes: [webauthn, totp]
+      configuration_stages:
+        - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
+        - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
+  - model: authentik_stages_user_login.userloginstage
+    id: stage-login
+    identifiers:
+      name: invite-enrollment-login
+
+  - model: authentik_flows.flow
+    id: flow-enrollment
+    identifiers:
+      slug: invite-enrollment
+    attrs:
+      name: Invite enrollment
+      title: Create your account
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-invitation
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-prompt
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-write
+      order: 30
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-mfa
+      order: 35
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-enrollment
+      stage: !KeyOf stage-login
+      order: 40
+
+  # ---------- Require a second factor at login ----------
+  # Edits the stock MFA stage of the default login flow: instead of skipping users
+  # with no second factor, it makes them set up a passkey or an authenticator app.
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    identifiers:
+      name: default-authentication-mfa-validation
+    attrs:
+      not_configured_action: configure
+      device_classes: [webauthn, totp, static]
+      configuration_stages:
+        - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, default-authenticator-webauthn-setup]]
+        - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, default-authenticator-totp-setup]]
+
+  # ---------- Open WebUI (OIDC) ----------
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-openwebui
+    identifiers:
+      name: Open WebUI
+    attrs:
+      client_type: confidential
+      client_id: open-webui
+      grant_types: [authorization_code, refresh_token] # empty means every login is refused
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://%s/oauth/oidc/callback", !Env OPENWEBUI_HOST]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+  - model: authentik_core.application
+    id: app-openwebui
+    identifiers:
+      slug: open-webui
+    attrs:
+      name: Open WebUI
+      provider: !KeyOf provider-openwebui
+      meta_launch_url: !Format ["https://%s", !Env OPENWEBUI_HOST]
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-openwebui
+      group: !KeyOf group-users
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-openwebui
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 1
+
+  # ---------- Nextcloud (OIDC, via Nextcloud's own user_oidc app) ----------
+  # Extra "nextcloud" scope: tells Nextcloud which account a person maps to.
+  # Set the user attribute nextcloud_user_id to link someone to an existing Nextcloud
+  # account (for example the one made before SSO). New people get their authentik UUID.
+  - model: authentik_providers_oauth2.scopemapping
+    id: scope-nextcloud
+    identifiers:
+      name: Nextcloud Profile
+    attrs:
+      scope_name: nextcloud
+      description: Your Nextcloud account
+      expression: |
+        return {
+            "name": request.user.name,
+            "user_id": request.user.attributes.get("nextcloud_user_id", str(request.user.uuid)),
+        }
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-nextcloud
+    identifiers:
+      name: Nextcloud
+    attrs:
+      client_type: confidential
+      client_id: nextcloud
+      grant_types: [authorization_code, refresh_token]
+      sub_mode: user_uuid
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://%s/apps/user_oidc/code", !Env NEXTCLOUD_HOST]
+        - matching_mode: strict
+          url: !Format ["https://%s/apps/user_oidc/code", !Env NEXTCLOUD_LAN_HOST]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !KeyOf scope-nextcloud
+  - model: authentik_core.application
+    id: app-nextcloud
+    identifiers:
+      slug: nextcloud
+    attrs:
+      name: Nextcloud
+      provider: !KeyOf provider-nextcloud
+      meta_launch_url: !Format ["https://%s", !Env NEXTCLOUD_HOST]
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-nextcloud
+      group: !KeyOf group-users
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-nextcloud
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 1
+
+  # ---------- Proxmox VE (OIDC, via Proxmox's built-in OpenID Connect realm) ----------
+  # Proxmox reads the "entitlements" claim as groups and adds "-<realm>", so the
+  # pve-admins entitlement becomes the Proxmox group pve-admins-authentik, which
+  # holds the Administrator role on /. Only authentik admins can open this app.
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider-proxmox
+    identifiers:
+      name: Proxmox VE
+    attrs:
+      client_type: confidential
+      client_id: proxmox
+      grant_types: [authorization_code, refresh_token]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+      # Proxmox sends the address the browser is on, so list every way you open it.
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://%s", !Env PROXMOX_HOST]
+        - matching_mode: strict
+          url: !Env PROXMOX_LAN_URL
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !Find [authentik_providers_oauth2.scopemapping, [name, "authentik default OAuth Mapping: Application Entitlements"]]
+  - model: authentik_core.application
+    id: app-proxmox
+    identifiers:
+      slug: proxmox
+    attrs:
+      name: Proxmox VE
+      provider: !KeyOf provider-proxmox
+      meta_launch_url: !Format ["https://%s", !Env PROXMOX_HOST]
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-proxmox
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 0
+  - model: authentik_core.applicationentitlement
+    id: ent-pve-admins
+    identifiers:
+      app: !KeyOf app-proxmox
+      name: pve-admins
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-pve-admins
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 0
