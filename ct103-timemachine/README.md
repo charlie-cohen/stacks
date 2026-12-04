@@ -35,6 +35,7 @@ apt update && apt install -y samba avahi-daemon
 useradd --system --no-create-home --shell /usr/sbin/nologin timemachine
 chown timemachine:timemachine /srv/timemachine && chmod 700 /srv/timemachine
 install -m 644 smb.conf /etc/samba/smb.conf
+# then apply avahi-daemon.conf.snippet to /etc/avahi/avahi-daemon.conf
 testparm -s
 smbpasswd -a timemachine   # typed by the owner, never stored in this repo
 systemctl enable --now smbd avahi-daemon
