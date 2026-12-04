@@ -1,0 +1,101 @@
+# llama-swap model config. On the host this file sits in ./models next to the GGUFs.
+# Replace the two GPU placeholders with the UUIDs from `nvidia-smi -L`.
+# UUIDs are safer than 0/1, because CUDA can number the cards differently from nvidia-smi.
+#
+#   RTX 4080 (16 GB):    one large model at a time (main group)
+#   RTX 4070 Ti (12 GB): small helpers for RAG, plus vision models for Docling
+
+logToStdout: "both" # show llama-server's own output in `docker logs`
+
+groups:
+  "main":
+    swap: true # loading one unloads the other
+    exclusive: false # don't unload the helpers on the other card
+    persistent: true
+    members: ["gpt-oss", "devstral"]
+  "helpers":
+    swap: false # all three can stay loaded together
+    exclusive: false
+    persistent: false
+    members: ["embed", "rerank", "task"]
+  "vision":
+    swap: true
+    exclusive: false
+    members: ["qwen3-vl", "granite-docling"]
+
+models:
+  "gpt-oss":
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4080-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/gpt-oss-20b-F16.gguf
+      -ngl 99 --jinja -fa on
+      -c 131072
+      -ctk q8_0 -ctv q8_0
+      -b 2048 -ub 2048
+      --temp 1.0 --top-p 1.0 --top-k 0
+
+  "devstral":
+    aliases: ["coder"]
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4080-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Devstral-Small-2-24B-Instruct-2512-IQ4_XS.gguf
+      -ngl 99 --jinja -fa on
+      -c 20480
+      -ctk q8_0 -ctv q8_0
+      -b 1024 -ub 512
+      --temp 0.15
+
+  "embed":
+    ttl: 300
+    concurrencyLimit: 200 # Open WebUI sends many embedding requests at once while indexing
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3-Embedding-4B-Q8_0.gguf
+      --embedding --pooling last -ngl 99
+      -c 4096 -np 1 -b 2048 -ub 2048
+
+  "rerank":
+    ttl: 300
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3-Reranker-4B-Q4_K_M.gguf
+      --reranking --pooling rank --embedding -ngl 99
+      -c 2048 -np 1 -b 1024 -ub 1024
+
+  "task":
+    aliases: ["compact"] # also serves Open WebUI's context compaction
+    ttl: 300
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+      -ngl 99 -c 16384 -fa on -ctk q8_0 -ctv q8_0 --jinja
+
+  "qwen3-vl":
+    ttl: 300
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      -m /models/Qwen3VL-8B-Instruct-Q4_K_M.gguf
+      --mmproj /models/mmproj-Qwen3VL-8B-Instruct-F16.gguf
+      -ngl 99 -c 8192 --jinja
+
+  "granite-docling":
+    ttl: 300
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      -m /models/granite-docling-258M-BF16.gguf
+      --mmproj /models/mmproj-model-f16.gguf
+      -ngl 99 --jinja

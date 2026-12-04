@@ -31,7 +31,7 @@ flowchart TB
     npm --> adg["AdGuard Home<br/>DNS filtering, DoH, DoT"]
   end
   subgraph pve["Proxmox server"]
-    ai["AI container (CT 102)<br/>models + chat interface"] --> db[("Database (CT 101)<br/>PostgreSQL + pgvector")]
+    ai["AI container (CT 102)<br/>llama-swap, Open WebUI, Docling"] --> db[("Database (CT 101)<br/>PostgreSQL + pgvector")]
     office["Office (CT 104)<br/>Nextcloud"] --> db
     lab["Isolated lab network<br/>for testing containers"]
   end
@@ -51,7 +51,7 @@ flowchart TB
 | AdGuard Home | Jetson | DNS filtering, DoH, DoT |
 | AI container (CT 102) | Proxmox | Models and chat interface |
 | Database (CT 101) | Proxmox | PostgreSQL with pgvector, shared by services |
-| Office (CT 104) | Proxmox | Nextcloud; ONLYOFFICE planned |
+| Office (CT 104) | Proxmox | Nextcloud, ONLYOFFICE, ClamAV |
 | Lab network | Proxmox | Isolated network for testing new containers |
 
 ### Design choices

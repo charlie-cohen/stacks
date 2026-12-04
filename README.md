@@ -34,7 +34,7 @@ Two machines. A small Nvidia Jetson Orin Nano is the always-on front door. A Pro
 | --- | --- | --- |
 | Network and services | Tunnel, proxy, DNS, one container per service | [architecture](docs/architecture.md) |
 | AI pipeline | Document ingest, retrieval, reranking, chat | [ai-pipeline](docs/ai-pipeline.md) |
-| Model management | Two GPUs, models loaded and unloaded on demand | [ai-pipeline](docs/ai-pipeline.md#gpu-and-model-management-planned) |
+| Model management | Two GPUs, models loaded and unloaded on demand | [ai-pipeline](docs/ai-pipeline.md#gpu-and-model-management) |
 | Security | Access control, TLS, encrypted DNS, admin hardening | [security](docs/security.md) |
 | Lessons learned | What broke and how I fixed it | [lessons-learned](docs/lessons-learned.md) |
 | Scaling | What I would change to run this for a team | [scaling-to-a-team](docs/scaling-to-a-team.md) |
@@ -43,18 +43,32 @@ Two machines. A small Nvidia Jetson Orin Nano is the always-on front door. A Pro
 
 - **Hardware:** Proxmox server with an RTX 4080 and an RTX 4070 Ti; Nvidia Jetson Orin Nano
 - **Platform:** Proxmox (LXC containers), Docker
-- **Inference:** llama.cpp, with llama-swap planned for model management
-- **Models:** gpt-oss-20b (chat), embeddinggemma-2 (embeddings), Qwen3-Reranker-4B (reranking), qwen2.5:3b (small tasks)
-- **Application:** Open WebUI, Docling, SearXNG
+- **Inference:** llama.cpp behind llama-swap, which loads and unloads models on demand
+- **Models:** gpt-oss-20b (chat), Devstral Small 2 24B (code), Qwen3-Embedding-4B (embeddings), Qwen3-Reranker-4B (reranking), Qwen3-4B-Instruct (small tasks), Qwen3-VL-8B (image descriptions)
+- **Application:** Open WebUI, Docling, SearXNG, Nextcloud with ONLYOFFICE
 - **Data:** PostgreSQL with pgvector
 - **Network and security:** Cloudflare Tunnel and Access, Nginx Proxy Manager, AdGuard Home, Let's Encrypt
 
 ## Status
 
-- The pipeline ran end to end on an earlier build. I am consolidating all inference into one Docker container on Proxmox.
-- GPU and model management with llama-swap is a planned design, not yet deployed.
+- All inference now runs in one Docker container on Proxmox, managed by llama-swap across both GPUs.
+- Retrieval with reranking and Docling ingest (with image descriptions) work end to end.
 - Next: ingest AV manuals and spec sheets.
+
+## Repo layout
+
+One folder per machine or container, each holding the configs that run there.
+
+| Folder | Runs on | What's in it |
+| --- | --- | --- |
+| [`orin/`](orin) | Jetson Orin Nano | cloudflared, Nginx Proxy Manager, port-82 block unit |
+| [`ct101-postgres/`](ct101-postgres) | Proxmox CT 101 | PostgreSQL + pgvector, pgAdmin |
+| [`ct102-ai/`](ct102-ai) | Proxmox CT 102 (both GPUs) | llama-swap and its model config, Open WebUI + Redis + SearXNG, docling-serve |
+| [`ct104-docs/`](ct104-docs) | Proxmox CT 104 | Nextcloud, ONLYOFFICE, Redis, ClamAV, task worker unit |
+| [`docs/`](docs) | | Architecture, AI pipeline, security, lessons learned |
+
+Secrets live in `.env` files on each host and are git-ignored. Each stack has a `.env.example` listing the keys it needs.
 
 ## A note on this repo
 
-Everything here is sanitized. Addresses, domain names, and secrets are removed or replaced with placeholders.
+Everything here is sanitized. Addresses, domain names, GPU IDs, and secrets are removed or replaced with placeholders like `<ct102-ip>`.

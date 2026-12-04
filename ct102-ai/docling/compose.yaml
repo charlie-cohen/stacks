@@ -1,0 +1,35 @@
+# docling-serve on CT 102: turns PDFs into text, tables and LaTeX formulas for Open WebUI.
+# No published port: Open WebUI calls http://docling-serve:5001 over the `ai` network.
+# Picture descriptions are sent to qwen3-vl through llama-swap (set in Open WebUI's Docling params).
+#
+# Create the cache folder before the first start, or Docker makes it as root and Docling can't write:
+#   mkdir -p docling-cache && chmod 777 docling-cache
+services:
+  docling-serve:
+    image: quay.io/docling-project/docling-serve-cu130:main # pin a release tag once stable
+    container_name: docling-serve
+    restart: unless-stopped
+    # Hard caps: a large PDF once filled the LXC's RAM and swap and froze it.
+    mem_limit: 8g
+    memswap_limit: 8g # same as mem_limit = no swap
+    cpus: "4"
+    environment:
+      DOCLING_SERVE_ENABLE_REMOTE_SERVICES: "true"
+      DOCLING_SERVE_ENG_LOC_NUM_WORKERS: "1"
+      DOCLING_PERF_PAGE_BATCH_SIZE: "1"
+      DOCLING_PERF_ELEMENTS_BATCH_SIZE: "4"
+      OMP_NUM_THREADS: "4"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["GPU-<rtx-4070ti-uuid>"]
+              capabilities: [gpu]
+    volumes:
+      - ./docling-cache:/opt/app-root/src/.cache
+    networks: [ai]
+
+networks:
+  ai:
+    external: true
