@@ -10,7 +10,11 @@ flowchart LR
   tunnel --> ak["authentik<br/>CT 102 :9000"]
   ak --> pg["PostgreSQL<br/>CT 101"]
   user -->|"ai.example.com"| owui["Open WebUI"]
+  user -->|"cloud.example.com"| nc["Nextcloud<br/>CT 104"]
+  user -->|"pve.example.com"| pve["Proxmox VE"]
   owui -.->|OIDC| ak
+  nc -.->|"OIDC (user_oidc app)"| ak
+  pve -.->|"OIDC (OpenID realm)"| ak
 ```
 
 - **server** serves the login pages and the OIDC endpoints. **worker** runs background jobs and applies blueprints.
@@ -25,6 +29,8 @@ flowchart LR
 | `homelab-users` group | Every invited user lands here. Apps grant access by group. |
 | Required second factor | The default login flow asks anyone without a second factor to add a passkey or an authenticator app before continuing. |
 | Open WebUI app | OIDC provider with a strict redirect URI, open to `homelab-users` and authentik admins. |
+| Nextcloud app | OIDC provider for Nextcloud's `user_oidc` app, open to `homelab-users` and authentik admins. A `nextcloud` scope sends the Nextcloud user ID. |
+| Proxmox VE app | OIDC provider for Proxmox's built-in OpenID realm, open to authentik admins only. Its `pve-admins` entitlement arrives in Proxmox as the group `pve-admins-authentik`. |
 
 The blueprint is declarative: the worker re-applies it, so changes belong in the file, not only in the admin UI.
 
@@ -60,6 +66,51 @@ The authentik invite is the only gate: Open WebUI's default role is `user`, so i
 ## Removing someone
 
 Directory → Users → the user → **Deactivate**. They can no longer sign in anywhere authentik is used. Their sessions in apps end when those apps next check in.
+
+## Signing in to Nextcloud
+
+Nextcloud uses its own OpenID Connect app (`user_oidc`), so the login page shows a **Log in with authentik** button above the normal form. The password form and Nextcloud's own two-factor stay on as the fallback, and `https://cloud.<domain>/login?direct=1` always shows the local form.
+
+Setup on CT 104 (once):
+
+```sh
+docker exec -u www-data nextcloud php occ app:install user_oidc
+# the client secret comes from authentik (Applications > Providers > Nextcloud); read it from stdin, never type it into the command line
+docker exec -i -u www-data nextcloud sh -c 'read -r S; php occ user_oidc:provider authentik \
+  --clientid=nextcloud --clientsecret="$S" \
+  --discoveryuri=https://auth.<domain>/application/o/nextcloud/.well-known/openid-configuration \
+  --scope="openid email profile nextcloud" --unique-uid=0 \
+  --mapping-uid=user_id --mapping-display-name=name --mapping-email=email'
+```
+
+How accounts match: the `nextcloud` scope sends `user_id`. It is the authentik user's `nextcloud_user_id` attribute if set, otherwise their authentik UUID. To link someone to the Nextcloud account they already have, set `nextcloud_user_id` to that Nextcloud username on their authentik user (Directory > Users > Edit > Attributes). The app then signs them into the existing account instead of making a new one, and updates its display name and email from authentik.
+
+Group sync is off on purpose: with it on, a login would drop people from Nextcloud groups that authentik does not send, including `admin`.
+
+## Signing in to Proxmox VE
+
+Proxmox uses its built-in OpenID Connect realm, named `authentik`. The `pam` and `pve` realms stay, so `root@pam` and local users still sign in as before.
+
+Setup on the Proxmox host (once):
+
+```sh
+pveum group add pve-admins-authentik --comment "Admins from authentik"
+pveum acl modify / --groups pve-admins-authentik --roles Administrator
+pveum realm add authentik --type openid \
+  --issuer-url https://auth.<domain>/application/o/proxmox/ \
+  --client-id proxmox --client-key "$(cat /root/authentik-proxmox.secret)" \
+  --username-claim username --autocreate 1 \
+  --scopes "email profile entitlements" \
+  --groups-claim entitlements --groups-autocreate 1 --groups-overwrite 1 \
+  --comment "authentik SSO"
+shred -u /root/authentik-proxmox.secret
+```
+
+- Users appear as `<authentik username>@authentik` the first time they sign in.
+- Roles come from entitlements on the Proxmox app in authentik. `pve-admins` (bound to authentik admins) becomes the Proxmox group `pve-admins-authentik`, which has Administrator on `/`. To give someone narrower rights, add another entitlement, then grant the matching `<name>-authentik` group a role in Proxmox.
+- `--groups-overwrite 1` makes authentik the source of truth: removing an entitlement removes the Proxmox group at the next login. It only touches `@authentik` users.
+- Second factors happen in authentik, so authentik users need no Proxmox TFA. Keep TFA on `root@pam`.
+- Proxmox sends the browser's own address as the redirect URI, so every way you open Proxmox must be listed in the provider (`PROXMOX_HOST` and `PROXMOX_LAN_URL`).
 
 ## Adding the next app
 
