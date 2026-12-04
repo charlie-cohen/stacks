@@ -46,6 +46,7 @@ The blueprint is declarative: the worker re-applies it, so changes belong in the
 3. Open the invitation and copy its link (it looks like `https://auth.<domain>/if/flow/invite-enrollment/?itoken=...`). Send it to them.
    The link works once: a single-use invite is spent as soon as the page first loads. Tell them to open it in a private window while logged out and finish in one go; if they reload or lose the page, make a new invite.
 4. They create their account, and on first login they're asked to add a passkey or authenticator app.
+   Suggest they also add an authenticator app and recovery codes (user settings → MFA Devices). A passkey saved on one device can't be used from another machine, such as a VM without Bluetooth.
 5. To give access to an app, add the user to that app's group (today, `homelab-users` covers Open WebUI).
 
 Email is optional. Without SMTP set in `.env`, you send the link yourself and password resets go through an admin.
