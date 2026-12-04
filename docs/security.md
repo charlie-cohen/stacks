@@ -5,6 +5,12 @@
 - Remote access only through a Cloudflare tunnel with Cloudflare Access in front.
 - No inbound ports are open to the internet.
 
+## Identity and single sign-on
+
+- One self-hosted identity provider (authentik) for people: invite-only sign-up, and every login needs a passkey or authenticator app. See [authentik](../ct102-ai/authentik/README.md).
+- Apps trust it over OIDC, and group membership decides who can open which app.
+- Open WebUI uses it today; local password login is kept as a fallback.
+
 ## Encryption
 
 - Trusted TLS certificates on internal names, from a Let's Encrypt wildcard certificate issued by DNS challenge.
@@ -26,4 +32,4 @@
 ## Known gaps I am closing
 
 - Backups of host configuration and service data, with tested restores.
-- Single sign-on across services.
+- Single sign-on for the remaining services (Nextcloud, Proxmox, ONLYOFFICE).
