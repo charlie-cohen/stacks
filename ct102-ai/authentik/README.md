@@ -15,11 +15,13 @@ flowchart LR
   owui -.->|OIDC| ak
   nc -.->|"OIDC (user_oidc app)"| ak
   pve -.->|"OIDC (OpenID realm)"| ak
+  user -->|"npm.lan.example.com"| npm["Nginx Proxy Manager<br/>orin"]
+  npm -.->|"forward auth (embedded outpost)"| ak
 ```
 
 - **server** serves the login pages and the OIDC endpoints. **worker** runs background jobs and applies blueprints.
 - The database is the shared PostgreSQL on CT 101, so there is one database host to back up. authentik has not needed Redis since 2025.10.
-- The worker has no `docker.sock` mount. Only OIDC providers are used, not managed outposts, so it never needs control of Docker.
+- The worker has no `docker.sock` mount. Apps use OIDC, plus one forward-auth proxy provider served by the **embedded** outpost inside the server container, so authentik never needs to start outpost containers.
 
 ## What `blueprints/homelab.yaml` sets up
 
@@ -30,6 +32,7 @@ flowchart LR
 | Required second factor | The default login flow asks anyone without a second factor to add a passkey or an authenticator app before continuing. |
 | Open WebUI app | OIDC provider with a strict redirect URI, open to `homelab-users` and authentik admins. |
 | Nextcloud app | OIDC provider for Nextcloud's `user_oidc` app, open to `homelab-users` and authentik admins. A `nextcloud` scope sends the Nextcloud user ID. |
+| Nginx Proxy Manager app | Proxy provider in forward-auth (single application) mode on the embedded outpost, authentik admins only. NPM checks it before serving its admin page; see `orin/npm/README.md`. |
 | Proxmox VE app | OIDC provider for Proxmox's built-in OpenID realm, open to authentik admins only. Its `pve-admins` entitlement arrives in Proxmox as the group `pve-admins-authentik`. |
 
 The blueprint is declarative: the worker re-applies it, so changes belong in the file, not only in the admin UI.
@@ -111,6 +114,12 @@ shred -u /root/authentik-proxmox.secret
 - `--groups-overwrite 1` makes authentik the source of truth: removing an entitlement removes the Proxmox group at the next login. It only touches `@authentik` users.
 - Second factors happen in authentik, so authentik users need no Proxmox TFA. Keep TFA on `root@pam`.
 - Proxmox sends the browser's own address as the redirect URI, so every way you open Proxmox must be listed in the provider (`PROXMOX_HOST` and `PROXMOX_LAN_URL`).
+
+## Signing in to Nginx Proxy Manager
+
+NPM has no OIDC support, so the `npm-admin` app uses forward auth: NPM's nginx asks authentik's embedded outpost before serving the admin page, and redirects to the authentik login when there is no session. NPM's own login form still follows. The NPM settings and the SSH-tunnel way back in are in `orin/npm/README.md`.
+
+The blueprint sets the embedded outpost's provider list, so a later proxy provider has to be added to that list too.
 
 ## Adding the next app
 

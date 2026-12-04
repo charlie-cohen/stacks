@@ -3,7 +3,8 @@
 # - Every login must use a second factor; users without one are asked to add a passkey or TOTP.
 # - Open WebUI and Nextcloud as OIDC apps, open to the homelab-users group and authentik admins.
 # - Proxmox VE as an OIDC app for authentik admins, with a pve-admins entitlement for its groups claim.
-# Hostnames come from .env (OPENWEBUI_HOST, NEXTCLOUD_*, PROXMOX_*) so nothing private lives in this file.
+# - Nginx Proxy Manager admin behind forward auth (proxy provider on the embedded outpost), authentik admins only.
+# Hostnames come from .env (OPENWEBUI_HOST, NEXTCLOUD_*, PROXMOX_*, NPM_ADMIN_HOST) so nothing private lives in this file.
 version: 1
 metadata:
   name: Homelab - invite enrollment, MFA, apps
@@ -324,3 +325,42 @@ entries:
       target: !KeyOf ent-pve-admins
       group: !Find [authentik_core.group, [name, authentik Admins]]
       order: 0
+
+  # ---------- Nginx Proxy Manager admin (forward auth) ----------
+  # NPM has no OIDC or header login of its own, so NPM itself asks authentik
+  # (via auth_request) before showing its admin page. NPM's own login stays
+  # behind it as a second gate and as the fallback when authentik is down.
+  # See orin/npm/README.md for the NPM side.
+  - model: authentik_providers_proxy.proxyprovider
+    id: provider-npm-admin
+    identifiers:
+      name: NPM admin
+    attrs:
+      mode: forward_single
+      external_host: !Format ["https://%s", !Env NPM_ADMIN_HOST]
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      access_token_validity: hours=8
+  - model: authentik_core.application
+    id: app-npm-admin
+    identifiers:
+      slug: npm-admin
+    attrs:
+      name: Nginx Proxy Manager
+      provider: !KeyOf provider-npm-admin
+      meta_launch_url: !Format ["https://%s", !Env NPM_ADMIN_HOST]
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-npm-admin
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 0
+  # Forward auth answers come from the embedded outpost inside the server container,
+  # so no extra outpost container (and no docker.sock) is needed.
+  # This list replaces the outpost's providers: add any future proxy provider here too.
+  - model: authentik_outposts.outpost
+    identifiers:
+      managed: goauthentik.io/outposts/embedded
+    attrs:
+      providers:
+        - !KeyOf provider-npm-admin
