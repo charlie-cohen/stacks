@@ -54,6 +54,8 @@ Email is optional. Without SMTP set in `.env`, you send the link yourself and pa
 
 The Open WebUI login page shows **Continue with Authentik** next to the normal password form. Accounts are matched by email, so an existing Open WebUI user who signs in through authentik with the same email lands in their existing account.
 
+New people arrive in Open WebUI as **pending** until an admin approves them (Admin Panel → Users). That's Open WebUI's `DEFAULT_USER_ROLE`; set it to `user` if the authentik invite should be the only gate.
+
 ## Removing someone
 
 Directory → Users → the user → **Deactivate**. They can no longer sign in anywhere authentik is used. Their sessions in apps end when those apps next check in.
