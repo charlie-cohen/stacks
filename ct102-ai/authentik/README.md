@@ -54,7 +54,7 @@ Email is optional. Without SMTP set in `.env`, you send the link yourself and pa
 
 The Open WebUI login page shows **Continue with Authentik** next to the normal password form. Accounts are matched by email, so an existing Open WebUI user who signs in through authentik with the same email lands in their existing account.
 
-New people arrive in Open WebUI as **pending** until an admin approves them (Admin Panel → Users). That's Open WebUI's `DEFAULT_USER_ROLE`; set it to `user` if the authentik invite should be the only gate.
+The authentik invite is the only gate: Open WebUI's default role is `user`, so invited people can chat right away. Open WebUI saves this setting in its database, so change it in Admin Panel → Settings → General → Default User Role rather than only in `.env`.
 
 ## Removing someone
 
