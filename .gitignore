@@ -1,3 +1,7 @@
 # Real secrets stay on the hosts. Commit only .env.example files.
 .env
 **/.env
+*.env
+!*.env.example
+# Backups made before edits (<file>.bak-YYYY-MM-DD-<reason>) never leave the host.
+*.bak*

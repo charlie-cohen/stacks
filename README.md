@@ -67,8 +67,9 @@ One folder per machine or container, each holding the configs that run there.
 | [`ct103-timemachine/`](ct103-timemachine) | Proxmox CT 103 | Samba Time Machine target for Macs |
 | [`ct104-docs/`](ct104-docs) | Proxmox CT 104 | Nextcloud, ONLYOFFICE, Redis, ClamAV, task worker unit |
 | [`docs/`](docs) | | Architecture, AI pipeline, security, lessons learned |
+| [`scripts/`](scripts) | Any host | `check-secrets.sh`: read-only check that secrets follow the rules below |
 
-Secrets live in `.env` files on each host and are git-ignored. Each stack has a `.env.example` listing the keys it needs.
+Secrets live in `.env` files on each host (mode 600) and are git-ignored. Each stack has a `.env.example` listing the keys it needs. Compose files reference secrets as `${NAME}`, never as typed-in values. `scripts/check-secrets.sh` checks a host against these rules.
 
 ## A note on this repo
 
