@@ -21,7 +21,7 @@ flowchart LR
 
 | Piece | What it does |
 | --- | --- |
-| `invite-enrollment` flow | Sign-up works only with an invite link. New users pick a username, name, email and a password (12+ characters, checked against known breaches). |
+| `invite-enrollment` flow | Sign-up works only with an invite link. New users pick a username, name, email and a password (12+ characters, checked against known breaches), then add a passkey or authenticator app. |
 | `homelab-users` group | Every invited user lands here. Apps grant access by group. |
 | Required second factor | The default login flow asks anyone without a second factor to add a passkey or an authenticator app before continuing. |
 | Open WebUI app | OIDC provider with a strict redirect URI, open to `homelab-users` and authentik admins. |
