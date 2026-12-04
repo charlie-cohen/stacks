@@ -61,7 +61,7 @@ One folder per machine or container, each holding the configs that run there.
 
 | Folder | Runs on | What's in it |
 | --- | --- | --- |
-| [`orin/`](orin) | Jetson Orin Nano | cloudflared, Nginx Proxy Manager, port-82 block unit |
+| [`ct105-edge/`](ct105-edge) | Proxmox CT 105 | cloudflared, Nginx Proxy Manager (moved off the Jetson Orin Nano) |
 | [`ct101-postgres/`](ct101-postgres) | Proxmox CT 101 | PostgreSQL + pgvector, pgAdmin |
 | [`ct102-ai/`](ct102-ai) | Proxmox CT 102 (both GPUs) | llama-swap and its model config, Open WebUI + Redis + SearXNG, docling-serve, authentik (single sign-on) |
 | [`ct103-timemachine/`](ct103-timemachine) | Proxmox CT 103 | Samba Time Machine target for Macs |

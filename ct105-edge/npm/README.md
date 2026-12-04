@@ -1,8 +1,8 @@
 # Nginx Proxy Manager
 
-The lab's reverse proxy on orin. It holds the wildcard `*.lan.<domain>` certificate and fronts every web app, on the LAN and (through the Cloudflare tunnel) from outside.
+The lab's reverse proxy on CT 105 (`edge`), an unprivileged Proxmox LXC running Docker. It holds the wildcard `*.lan.<domain>` certificate and fronts every web app, on the LAN and (through the Cloudflare tunnel) from outside.
 
-The admin UI is published only on `127.0.0.1:8050` on orin. On the LAN you open it through its own proxy host, `npm.lan.<domain>`, which is limited to the LAN and sits behind authentik.
+The admin UI is published only on `127.0.0.1:8050` inside the CT. On the LAN you open it through its own proxy host, `npm.lan.<domain>`, which is limited to the LAN and sits behind authentik.
 
 ## Admin page behind authentik (forward auth)
 
@@ -70,10 +70,10 @@ Use the authentik host's IP, not a name: nginx resolves names once at startup, a
 
 ### Getting back in if authentik breaks
 
-The admin port never leaves orin, so an SSH tunnel always reaches NPM directly, without authentik:
+The admin port never leaves the CT, so an SSH tunnel always reaches NPM directly, without authentik:
 
 ```sh
-ssh -L 8050:127.0.0.1:8050 <user>@<orin-ip>
+ssh -L 8050:127.0.0.1:8050 root@<edge-ip>
 # then open http://localhost:8050 and sign in with the NPM account
 ```
 
