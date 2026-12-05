@@ -482,6 +482,9 @@ entries:
           url: !Format ["https://%s/api/oauth2-redirect", !Env BESZEL_HOST]
         - matching_mode: strict
           url: !Format ["https://%s/api/oauth2-redirect", !Env BESZEL_LAN_HOST]
+        # Beszel Companion (iPhone app) finishes SSO on its own URL scheme.
+        - matching_mode: strict
+          url: beszel-companion://redirect
       property_mappings:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
         - !KeyOf scope-email-verified
