@@ -1,0 +1,120 @@
+# TEST llama-swap: big main model on BOTH GPUs, RAG helpers swapped in.
+# Runs as its own container (llama-swap-test), never at the same time as the
+# normal llama-swap. Switch with ./switch.sh test | ./switch.sh normal.
+#
+# How it behaves: one group, swap: true, so exactly one model runs at a time and
+# it gets both cards. A RAG question in Open WebUI runs
+#   embed (query) -> rerank (chunks) -> main model (answer)
+# and each step unloads the one before. Expect extra seconds per question for the
+# reloads; measuring that cost is part of the test.
+#
+# Model IDs embed / rerank / task / qwen3-vl / granite-docling match the normal
+# config, so Open WebUI needs no changes. Set Open WebUI's task model to
+# "Current model" during the test, or every chat title forces another swap.
+
+logToStdout: "both"
+
+groups:
+  "legal-test":
+    swap: true # one model at a time, all of both GPUs
+    exclusive: true
+    members:
+      - "legal-27b"
+      - "legal-27b-fast"
+      - "gpt-oss"
+      - "embed"
+      - "rerank"
+      - "task"
+      - "qwen3-vl"
+      - "granite-docling"
+
+models:
+  # Qwen3.6-27B dense, Q6_K (22.5 GB) fits fully in 28 GB of VRAM, no system RAM needed.
+  # Thinking mode, Qwen's recommended sampling for general thinking tasks.
+  "legal-27b":
+    env:
+      # 4080 first so it takes the larger share (--tensor-split 16,12)
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4080-uuid>,GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3.6-27B-Q6_K.gguf
+      -ngl 99 --jinja -fa on
+      --split-mode layer --tensor-split 16,12
+      -c 65536 -ctk q8_0 -ctv q8_0
+      -b 2048 -ub 512
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+
+  # Same weights, thinking off (instruct settings) for letters and quick rewrites.
+  "legal-27b-fast":
+    env:
+      # 4080 first so it takes the larger share (--tensor-split 16,12)
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4080-uuid>,GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3.6-27B-Q6_K.gguf
+      -ngl 99 --jinja -fa on
+      --split-mode layer --tensor-split 16,12
+      -c 65536 -ctk q8_0 -ctv q8_0
+      -b 2048 -ub 512
+      --chat-template-kwargs '{"enable_thinking": false}'
+      --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 1.5
+
+  # Baseline, unchanged from the normal config (4080 only).
+  "gpt-oss":
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4080-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/gpt-oss-20b-F16.gguf
+      -ngl 99 --jinja -fa on
+      -c 131072
+      -ctk q8_0 -ctv q8_0
+      -b 2048 -ub 2048
+      --temp 1.0 --top-p 1.0 --top-k 0
+
+  # Helpers: same files and flags as the normal config.
+  "embed":
+    concurrencyLimit: 200
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3-Embedding-4B-Q8_0.gguf
+      --embedding --pooling last -ngl 99
+      -c 4096 -np 1 -b 2048 -ub 2048
+
+  "rerank":
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3-Reranker-4B-Q4_K_M.gguf
+      --reranking --pooling rank --embedding -ngl 99
+      -c 4096 -np 1 -b 4096 -ub 4096
+
+  "task":
+    aliases: ["compact"]
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      --model /models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+      -ngl 99 -c 16384 -fa on -ctk q8_0 -ctv q8_0 --jinja
+
+  "qwen3-vl":
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      -m /models/Qwen3VL-8B-Instruct-Q4_K_M.gguf
+      --mmproj /models/mmproj-Qwen3VL-8B-Instruct-F16.gguf
+      -ngl 99 -c 8192 --jinja
+
+  "granite-docling":
+    env:
+      - "CUDA_VISIBLE_DEVICES=GPU-<rtx-4070ti-uuid>"
+    cmd: |
+      llama-server --port ${PORT}
+      -m /models/granite-docling-258M-BF16.gguf
+      --mmproj /models/mmproj-model-f16.gguf
+      -ngl 99 --jinja
