@@ -25,7 +25,18 @@ systemd as an unprivileged `beszel` user.
    DeviceAllow=/dev/nvidiactl rw
    DeviceAllow=/dev/nvidia0 rw
    DeviceAllow=/dev/nvidia1 rw
+   DeviceAllow=/dev/nvidia-uvm rw
+   # SMART: raw disk access for SATA (SYS_RAWIO) and NVMe admin commands (SYS_ADMIN).
+   AmbientCapabilities=CAP_SYS_RAWIO CAP_SYS_ADMIN
+   CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN
+   DeviceAllow=/dev/sda r
+   DeviceAllow=/dev/nvme0 r
+   DeviceAllow=/dev/nvme0n1 r
+   # ...one line per disk from `smartctl --scan`
    ```
+   Also install `lm-sensors` for CPU and board temperatures. If
+   `runuser -u beszel -- smartctl -H /dev/nvme0` still says permission denied, add the
+   agent user to the `disk` group.
 
 ## Why port 45876 is safe
 

@@ -1,0 +1,18 @@
+# Beszel agent for a Docker CT: per-container CPU, memory and network for everything on
+# this host. Runs on CT 102, 104, 105 and 106. The node1 host agent (see ../node1-agent)
+# covers temperatures, GPUs and disks; these only add the Docker view.
+# Proxmox firewall on each CT: port 45876 accepts only the hub (CT 106), then drops.
+name: beszel-agent
+
+services:
+  beszel-agent:
+    image: henrygd/beszel-agent:${BESZEL_AGENT_TAG:-latest}
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host # the hub connects to <ct-ip>:45876 over SSH
+    volumes:
+      - ./beszel_agent_data:/var/lib/beszel-agent
+      - /var/run/docker.sock:/var/run/docker.sock:ro # read-only: stats, never control
+    environment:
+      LISTEN: 45876
+      KEY: ${BESZEL_HUB_KEY} # the hub's public key, from beszel_data/id_ed25519.pub on CT 106
