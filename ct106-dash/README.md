@@ -7,7 +7,8 @@ with DNS, the proxy or the GPUs, and keeps working when one of them is in troubl
 | --- | --- |
 | [`homepage/`](homepage) | [Homepage](https://gethomepage.dev): every service on one page with status dots and live widgets (Proxmox, OPNsense, AdGuard, authentik, Nextcloud, Cloudflare tunnel, Beszel) |
 | [`beszel/`](beszel) | [Beszel](https://beszel.dev) hub: CPU, GPU, NVMe and disk temperatures, load, per-container stats, history and alerts |
-| [`node1-agent/`](node1-agent) | Beszel agent on the Proxmox host, which is where the sensors and both GPUs are |
+| [`node1-agent/`](node1-agent) | Beszel agent on the Proxmox host, which is where the sensors, SMART data and both GPUs are |
+| [`beszel-agent/`](beszel-agent) | Beszel agent for each Docker CT (102, 104, 105, 106): per-container stats through a read-only Docker socket |
 
 ```mermaid
 flowchart LR
