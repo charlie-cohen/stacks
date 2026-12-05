@@ -123,6 +123,18 @@ NPM has no OIDC support, so the `npm-admin` app uses forward auth: NPM's nginx a
 
 The blueprint sets the embedded outpost's provider list, so a later proxy provider has to be added to that list too.
 
+## Signing in to Cloudflare Access
+
+Cloudflare Access uses authentik as a **generic OpenID Connect** login method, next to its one-time email PIN. Apps behind Access then offer **authentik** on the Access login page. Access policies still decide who gets in: authentik proves who you are, and the policy checks that email.
+
+Setup in Cloudflare Zero Trust (once): **Settings > Authentication > Login methods > Add > OpenID Connect**:
+- Auth URL `https://auth.<domain>/application/o/authorize/`
+- Token URL `https://auth.<domain>/application/o/token/`
+- Certificate URL `https://auth.<domain>/application/o/cloudflare-access/jwks/`
+- Client ID `cloudflare-access`, Client secret from the authentik provider, PKCE on, scopes `openid email profile`.
+
+Then tick it under each Access application's **Login methods**. Keep the email PIN ticked as a fallback, so Access still works if authentik is down.
+
 ## Adding the next app
 
 Add a provider, application and group binding to `blueprints/homelab.yaml` following the Open WebUI entries, apply it with `docker compose exec worker ak apply_blueprint custom/homelab.yaml`, then point the app at `https://auth.<domain>/application/o/<slug>/.well-known/openid-configuration`.
