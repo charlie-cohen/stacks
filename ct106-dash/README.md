@@ -32,10 +32,11 @@ Proxmox firewall on the CT: ports 3000 and 8090 accept only NPM's address, then 
 ## Access
 
 - **Homepage** has no login of its own, so NPM asks authentik first (forward auth on the
-  embedded outpost, like the NPM admin page). It's reachable at `dash.<domain>` through the
-  tunnel too, so the iPhone Home Screen icon works away from home.
+  embedded outpost, like the NPM admin page). One NPM host answers on `dash.lan.<domain>` at
+  home and `dash.<domain>` through the tunnel, so the iPhone Home Screen icon works anywhere.
+  The outpost picks a provider by hostname, so each name has its own provider.
 - **Beszel** signs in with authentik over OIDC (PocketBase's built-in OAuth2), then password
-  login is turned off. It's published through the tunnel without a Cloudflare Access gate,
+  login is turned off. Same two names (`beszel.lan.<domain>`, `beszel.<domain>`). It's published through the tunnel without a Cloudflare Access gate,
   the same way as authentik itself, because the iPhone app has to reach the API directly.
 
 ## Read-only credentials
