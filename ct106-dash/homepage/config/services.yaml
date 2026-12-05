@@ -1,0 +1,147 @@
+# Every lab service, grouped. Private names come from .env as {{HOMEPAGE_VAR_*}}.
+# Widgets talk to each app through its NPM name (*.lan), because the CT firewalls only
+# let NPM reach the app ports directly.
+
+- Health:
+    - node1:
+        icon: proxmox.png
+        href: https://beszel.{{HOMEPAGE_VAR_DOMAIN}}
+        description: CPU, GPU and disk temps
+        widget:
+          type: beszel
+          version: 2
+          url: http://beszel:8090
+          username: {{HOMEPAGE_VAR_BESZEL_USER}}
+          password: {{HOMEPAGE_VAR_BESZEL_PASSWORD}}
+          systemId: node1
+          fields: ["temp", "gpu", "cpu", "memory"]
+    - Beszel:
+        icon: beszel.png
+        href: https://beszel.{{HOMEPAGE_VAR_DOMAIN}}
+        description: All monitored systems
+        widget:
+          type: beszel
+          version: 2
+          url: http://beszel:8090
+          username: {{HOMEPAGE_VAR_BESZEL_USER}}
+          password: {{HOMEPAGE_VAR_BESZEL_PASSWORD}}
+          fields: ["systems", "up"]
+
+- Network:
+    - OPNsense:
+        icon: opnsense.png
+        href: https://{{HOMEPAGE_VAR_ROUTER_IP}}
+        description: Router and firewall (VM 110)
+        proxmoxNode: node1
+        proxmoxVMID: 110
+        widget:
+          type: opnsense
+          url: https://{{HOMEPAGE_VAR_ROUTER_IP}}
+          username: {{HOMEPAGE_VAR_OPNSENSE_KEY}}
+          password: {{HOMEPAGE_VAR_OPNSENSE_SECRET}}
+    - AdGuard Home:
+        icon: adguard-home.png
+        href: https://adguard.{{HOMEPAGE_VAR_LAN}}
+        description: DNS filtering (CT 105)
+        proxmoxNode: node1
+        proxmoxVMID: 105
+        proxmoxType: lxc
+        widget:
+          type: adguard
+          url: https://adguard.{{HOMEPAGE_VAR_LAN}}
+          username: {{HOMEPAGE_VAR_ADGUARD_USER}}
+          password: {{HOMEPAGE_VAR_ADGUARD_PASSWORD}}
+    - Nginx Proxy Manager:
+        icon: nginx-proxy-manager.png
+        href: https://npm.{{HOMEPAGE_VAR_LAN}}
+        description: Reverse proxy and certificates (CT 105)
+        siteMonitor: https://npm.{{HOMEPAGE_VAR_LAN}}
+    - Cloudflare Tunnel:
+        icon: cloudflare.png
+        href: https://one.dash.cloudflare.com/
+        description: Remote access
+        widget:
+          type: cloudflared
+          accountid: {{HOMEPAGE_VAR_CF_ACCOUNT_ID}}
+          tunnelid: {{HOMEPAGE_VAR_CF_TUNNEL_ID}}
+          key: {{HOMEPAGE_VAR_CF_TOKEN}}
+
+- AI:
+    - Open WebUI:
+        icon: open-webui.png
+        href: https://ai.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Chat with local models (CT 102)
+        proxmoxNode: node1
+        proxmoxVMID: 102
+        proxmoxType: lxc
+        siteMonitor: https://ai.{{HOMEPAGE_VAR_LAN}}
+    - llama-swap:
+        icon: llama-cpp.png
+        href: https://llm.{{HOMEPAGE_VAR_LAN}}
+        description: Model loader for both GPUs
+        siteMonitor: https://llm.{{HOMEPAGE_VAR_LAN}}/health
+    - SearXNG:
+        icon: searxng.png
+        href: https://search.{{HOMEPAGE_VAR_LAN}}
+        description: Private web search
+        siteMonitor: https://search.{{HOMEPAGE_VAR_LAN}}
+    - authentik:
+        icon: authentik.png
+        href: https://auth.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Single sign-on
+        widget:
+          type: authentik
+          version: 2
+          url: https://auth.{{HOMEPAGE_VAR_LAN}}
+          key: {{HOMEPAGE_VAR_AUTHENTIK_TOKEN}}
+          fields: ["users", "loginsLast24H", "failedLoginsLast24H"]
+
+- Docs:
+    - Nextcloud:
+        icon: nextcloud.png
+        href: https://cloud.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Files (CT 104)
+        proxmoxNode: node1
+        proxmoxVMID: 104
+        proxmoxType: lxc
+        widget:
+          type: nextcloud
+          url: https://cloud.{{HOMEPAGE_VAR_LAN}}
+          key: {{HOMEPAGE_VAR_NEXTCLOUD_TOKEN}}
+          fields: ["freespace", "activeusers", "numfiles"]
+    - ONLYOFFICE:
+        icon: onlyoffice.png
+        href: https://office.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Document editing
+        siteMonitor: https://docs.{{HOMEPAGE_VAR_LAN}}/healthcheck
+    - pgAdmin:
+        icon: pgadmin.png
+        href: https://pgadmin.{{HOMEPAGE_VAR_LAN}}
+        description: PostgreSQL (CT 101)
+        proxmoxNode: node1
+        proxmoxVMID: 101
+        proxmoxType: lxc
+        siteMonitor: https://pgadmin.{{HOMEPAGE_VAR_LAN}}
+
+- Infrastructure:
+    - Proxmox VE:
+        icon: proxmox.png
+        href: https://pve.{{HOMEPAGE_VAR_LAN}}:8006
+        description: node1
+        widget:
+          type: proxmox
+          url: https://pve.{{HOMEPAGE_VAR_LAN}}:8006
+          username: {{HOMEPAGE_VAR_PVE_TOKEN_ID}}
+          password: {{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}
+          node: node1
+    - Windows 11:
+        icon: windows-11.png
+        description: VM 100
+        proxmoxNode: node1
+        proxmoxVMID: 100
+    - Time Machine:
+        icon: apple.png
+        description: Mac backups (CT 103)
+        proxmoxNode: node1
+        proxmoxVMID: 103
+        proxmoxType: lxc

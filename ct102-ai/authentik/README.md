@@ -33,6 +33,8 @@ flowchart LR
 | Open WebUI app | OIDC provider with a strict redirect URI, open to `homelab-users` and authentik admins. |
 | Nextcloud app | OIDC provider for Nextcloud's `user_oidc` app, open to `homelab-users` and authentik admins. A `nextcloud` scope sends the Nextcloud user ID. |
 | Nginx Proxy Manager app | Proxy provider in forward-auth (single application) mode on the embedded outpost, authentik admins only. NPM checks it before serving its admin page; see `ct105-edge/npm/README.md`. |
+| Homepage app | Forward-auth proxy provider on the embedded outpost, authentik admins only, in front of the dashboard on CT 106. |
+| Beszel app | OIDC provider for Beszel's built-in OAuth2 login (web and iPhone app), authentik admins only. |
 | Proxmox VE app | OIDC provider for Proxmox's built-in OpenID realm, open to authentik admins only. Its `pve-admins` entitlement arrives in Proxmox as the group `pve-admins-authentik`. |
 
 The blueprint is declarative: the worker re-applies it, so changes belong in the file, not only in the admin UI.

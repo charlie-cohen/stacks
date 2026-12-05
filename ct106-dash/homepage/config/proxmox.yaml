@@ -1,0 +1,6 @@
+# Lets services show their VM/CT status (proxmoxNode/proxmoxVMID in services.yaml).
+# Token is read-only: role PVEAuditor on / (see ../README.md).
+node1:
+  url: https://pve.{{HOMEPAGE_VAR_LAN}}:8006
+  token: {{HOMEPAGE_VAR_PVE_TOKEN_ID}}
+  secret: {{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}

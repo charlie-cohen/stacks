@@ -1,0 +1,2 @@
+# Intentionally empty: Homepage gets no Docker socket (see compose.yaml).
+# Per-container stats come from Beszel agents instead.
