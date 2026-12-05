@@ -1,0 +1,27 @@
+# Beszel hub on CT 106: history, alerts and the API the iPhone app and Homepage read.
+# Agents (node1 host, and optionally each Docker CT) send CPU/GPU/disk temps, load and
+# per-container stats. Login goes through authentik (OIDC), set up in the hub's PocketBase admin.
+name: beszel
+
+services:
+  beszel:
+    image: henrygd/beszel:${BESZEL_TAG:-latest}
+    container_name: beszel
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8090:8090" # NPM only (Proxmox firewall on the CT drops everyone else)
+    networks:
+      - dash
+    volumes:
+      - ./beszel_data:/beszel_data # SQLite DB + the hub's SSH key (id_ed25519); back this up
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  dash:
+    external: true # created once: docker network create dash

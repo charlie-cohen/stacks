@@ -1,0 +1,35 @@
+# Homepage on CT 106: one page with every lab service, its status and live widgets.
+# Config is plain YAML in ./config (committed); secrets and private hostnames come from .env
+# as HOMEPAGE_VAR_* and are referenced in the YAML as {{HOMEPAGE_VAR_NAME}}.
+# Homepage has no login of its own: NPM puts authentik forward auth in front of it.
+name: homepage
+
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:${HOMEPAGE_TAG:-latest}
+    container_name: homepage
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/New_York"
+    ports:
+      - "3000:3000" # NPM only (Proxmox firewall on the CT drops everyone else)
+    networks:
+      - dash # reaches the Beszel hub as http://beszel:8090
+    volumes:
+      - ./config:/app/config
+      - ./icons:/app/public/icons # optional custom icons
+    # No docker.sock: service status comes from Proxmox and HTTP checks, so the dashboard
+    # never gets control of a Docker daemon.
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  dash:
+    external: true # created once: docker network create dash

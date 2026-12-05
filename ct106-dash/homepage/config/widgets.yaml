@@ -1,0 +1,12 @@
+# Top bar. https://gethomepage.dev/widgets/
+- datetime:
+    text_size: l
+    format:
+      dateStyle: long
+      timeStyle: short
+- search:
+    provider: custom
+    url: https://search.{{HOMEPAGE_VAR_LAN}}/search?q=
+    target: _blank
+    suggestionUrl: https://search.{{HOMEPAGE_VAR_LAN}}/autocompleter?q=
+    showSearchSuggestions: true
