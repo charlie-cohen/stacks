@@ -330,7 +330,7 @@ entries:
   # NPM has no OIDC or header login of its own, so NPM itself asks authentik
   # (via auth_request) before showing its admin page. NPM's own login stays
   # behind it as a second gate and as the fallback when authentik is down.
-  # See orin/npm/README.md for the NPM side.
+  # See ct105-edge/npm/README.md for the NPM side.
   - model: authentik_providers_proxy.proxyprovider
     id: provider-npm-admin
     identifiers:
