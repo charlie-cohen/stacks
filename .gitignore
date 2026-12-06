@@ -5,3 +5,6 @@
 !*.env.example
 # Backups made before edits (<file>.bak-YYYY-MM-DD-<reason>) never leave the host.
 *.bak*
+
+# MCP server configs holding API tokens
+**/proxmox-config/config.json
