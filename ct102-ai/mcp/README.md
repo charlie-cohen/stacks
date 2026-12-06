@@ -27,7 +27,8 @@ manage guests but cannot change the host, users, or ACLs.
 mkdir -p /opt/mcp/proxmox-config && cd /opt/mcp
 # copy compose.yaml, .env.example -> .env, config.json.example -> proxmox-config/config.json, fill in
 chmod 600 .env proxmox-config/config.json
-docker compose up -d
+docker compose up -d --build   # builds the image from the pinned upstream commit
+chmod 600 .env; chown 1000:1000 proxmox-config proxmox-config/config.json   # container runs as uid 1000
 ```
 
 ## Clients

@@ -3,7 +3,9 @@
 # No published port: only containers on `ai` can reach it, and every call needs MCP_API_KEY.
 services:
   proxmox-mcp:
-    image: ghcr.io/rekklesna/proxmoxmcp-plus:latest  # pin a digest after first successful run
+    # The published GHCR image is not pullable (denied), so build from the pinned upstream commit.
+    image: local/proxmoxmcp-plus:build
+    build: https://github.com/RekklesNA/ProxmoxMCP-Plus.git#555859a
     container_name: proxmox-mcp
     restart: unless-stopped
     environment:
