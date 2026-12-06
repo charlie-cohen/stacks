@@ -24,7 +24,7 @@ Both clients use the same mem0 `user_id`, so they share one memory pool. Writes 
    CREATE EXTENSION IF NOT EXISTS vector;
    SQL
    ```
-   Add one `pg_hba.conf` line per DB (`host mem0 mem0 <ct102-ip>/32 scram-sha-256`, same for `mem0_app`) and reload.
+   Add one `pg_hba.conf` line per DB (`hostssl mem0 mem0 <ct102-ip>/32 scram-sha-256`, same for `mem0_app`, matching the other apps) and reload.
 2. **Source + .env (CT 102)**:
    ```sh
    cd /opt/mem0 && git clone --depth 1 --branch v2.2.1 https://github.com/mem0ai/mem0 src
@@ -33,8 +33,8 @@ Both clients use the same mem0 `user_id`, so they share one memory pool. Writes 
    ```
 3. **Vector settings** (once; saved in `mem0_app`, survives restarts). Qwen3-Embedding-4B returns
    2560-d vectors; pgvector's HNSW index stops at 2000-d, so store them unindexed (exact search is
-   instant at home-lab scale). The server's built-in default is 1536-d, so use a new collection name
-   and drop the empty default table afterwards:
+   instant at home-lab scale). The server's built-in default is 1536-d, so use a new collection name.
+   (In practice the default `memories` table was never created, so there was nothing to drop.)
    ```sh
    docker exec mem0 python - <<'PY'
    import os, json, urllib.request
@@ -43,11 +43,11 @@ Both clients use the same mem0 `user_id`, so they share one memory pool. Writes 
          {"Content-Type": "application/json", "X-API-Key": os.environ["ADMIN_API_KEY"]})
    print(urllib.request.urlopen(req).read())
    PY
-   # CT 101: su postgres -c "psql -d mem0 -c 'DROP TABLE IF EXISTS memories'"
+   # If a 1536-d `memories` table exists and is empty: DROP TABLE memories (db mem0, CT 101)
    ```
 4. **Hermes** (container `hermes`, data in `/root/.hermes` on the host):
    ```sh
-   docker exec hermes hermes plugins install mem0ai/mem0/integrations/hermes-plugin-mem0
+   docker exec hermes hermes plugins install mem0ai/mem0/integrations/hermes-plugin-mem0   # flagged "unreviewed source" (not in the Hermes catalog); it is mem0's official plugin
    docker exec hermes hermes plugins enable mem0
    docker exec hermes hermes config set memory.provider mem0
    # /root/.hermes/mem0.json (600): {"mode":"platform","host":"http://mem0:8000","user_id":"charlie"}
