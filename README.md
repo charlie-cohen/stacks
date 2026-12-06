@@ -37,6 +37,7 @@ Two machines. A small Nvidia Jetson Orin Nano is the always-on front door. A Pro
 | Model management | Two GPUs, models loaded and unloaded on demand | [ai-pipeline](docs/ai-pipeline.md#gpu-and-model-management) |
 | Security | Access control, TLS, encrypted DNS, admin hardening | [security](docs/security.md) |
 | Lessons learned | What broke and how I fixed it | [lessons-learned](docs/lessons-learned.md) |
+| Command reference | Commands, concepts and troubleshooting used across the lab | [homelab-commands-reference](docs/homelab-commands-reference.md) |
 | Scaling | What I would change to run this for a team | [scaling-to-a-team](docs/scaling-to-a-team.md) |
 
 ## Stack
@@ -68,7 +69,7 @@ One folder per machine or container, each holding the configs that run there.
 | [`ct104-docs/`](ct104-docs) | Proxmox CT 104 | Nextcloud, ONLYOFFICE, Redis, ClamAV, task worker unit |
 | [`ct106-dash/`](ct106-dash) | Proxmox CT 106 | Homepage dashboard, Beszel monitoring hub (temps, GPUs, alerts), Beszel agent for the host |
 | [`vm100-win11/`](vm100-win11) | Proxmox VM 100 (Windows 11) | Let's Encrypt certificate for Remote Desktop, auto-renewed |
-| [`docs/`](docs) | | Architecture, AI pipeline, security, lessons learned |
+| [`docs/`](docs) | | Architecture, AI pipeline, security, lessons learned, command reference |
 | [`scripts/`](scripts) | Any host | `check-secrets.sh`: read-only check that secrets follow the rules below |
 
 Secrets live in `.env` files on each host (mode 600) and are git-ignored. Each stack has a `.env.example` listing the keys it needs. Compose files reference secrets as `${NAME}`, never as typed-in values. `scripts/check-secrets.sh` checks a host against these rules.
