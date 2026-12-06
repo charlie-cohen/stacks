@@ -1,0 +1,9 @@
+{
+  "proxmox": { "host": "pve.example.lan", "port": 8006, "verify_ssl": true, "service": "PVE" },
+  "auth": {
+    "user": "mcp@pve",
+    "token_name": "mcp",
+    "token_value": "REPLACE_WITH_TOKEN_SECRET"
+  },
+  "logging": { "level": "INFO", "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s" }
+}
