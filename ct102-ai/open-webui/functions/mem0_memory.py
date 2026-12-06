@@ -1,7 +1,7 @@
 """
 title: mem0 Shared Memory
 description: Recall and save long-term memories in the self-hosted mem0 server shared with Hermes.
-version: 1.0.0
+version: 1.1.0
 requirements:
 """
 
@@ -37,6 +37,10 @@ class Filter:
         top_k: int = Field(default=6, description="Max memories to inject per message.")
         threshold: float = Field(default=0.3, description="Minimum similarity score to inject.")
         save: bool = Field(default=True, description="Save new facts after each reply.")
+        send_assistant: bool = Field(
+            default=False,
+            description="Also send the assistant reply for extraction. Off = only your own messages, which avoids saving what the assistant said as 'facts'.",
+        )
         max_chars: int = Field(default=2000, description="Per-message cap sent for fact extraction.")
         timeout: float = Field(default=8.0, description="Search timeout in seconds.")
 
@@ -148,7 +152,7 @@ class Filter:
         if not last_user:
             return body
         turn = [{"role": "user", "content": self._text(last_user.get("content"))[: self.valves.max_chars]}]
-        if last_asst:
+        if last_asst and self.valves.send_assistant:
             turn.append({"role": "assistant", "content": self._text(last_asst.get("content"))[: self.valves.max_chars]})
 
         async def _bg():
