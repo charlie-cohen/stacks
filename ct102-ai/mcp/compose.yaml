@@ -1,0 +1,25 @@
+# Proxmox MCP server (ProxmoxMCP-Plus) for Hermes and Open WebUI.
+# Native Streamable HTTP at http://proxmox-mcp:8000/mcp on the internal `ai` network.
+# No published port: only containers on `ai` can reach it, and every call needs MCP_API_KEY.
+services:
+  proxmox-mcp:
+    # The published GHCR image is not pullable (denied), so build from the pinned upstream commit.
+    image: local/proxmoxmcp-plus:build
+    build: https://github.com/RekklesNA/ProxmoxMCP-Plus.git#555859a
+    container_name: proxmox-mcp
+    restart: unless-stopped
+    environment:
+      PROXMOX_MCP_MODE: mcp-http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8000"
+      MCP_TRANSPORT: STREAMABLE_HTTP
+      MCP_API_KEY: ${MCP_API_KEY}
+      # No SSH section in config.json and these denied: models get the API only, never a shell.
+      MCP_TOOL_DENYLIST: execute_vm_command,execute_container_command
+    volumes:
+      - ./proxmox-config/config.json:/app/proxmox-config/config.json:ro
+    networks: [ai]
+
+networks:
+  ai:
+    external: true
