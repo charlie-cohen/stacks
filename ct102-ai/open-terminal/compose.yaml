@@ -1,0 +1,19 @@
+# Open Terminal: a contained shell + file workspace the Open WebUI chat can call as a tool server.
+# Internal only: no published port. Open WebUI reaches it at http://open-terminal:8000 on the `ai` network.
+services:
+  open-terminal:
+    image: ghcr.io/open-webui/open-terminal:latest
+    container_name: open-terminal
+    restart: unless-stopped
+    environment:
+      OPEN_TERMINAL_API_KEY: ${OPEN_TERMINAL_API_KEY}
+    volumes:
+      - open-terminal:/home/user
+    networks: [ai]
+
+volumes:
+  open-terminal:
+
+networks:
+  ai:
+    external: true
