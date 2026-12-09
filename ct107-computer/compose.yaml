@@ -1,0 +1,16 @@
+# Open WebUI Computer: a workspace host whose files, terminal and git appear in Open WebUI as `cptr/<workspace>` models.
+# Runs on its own LXC so a signed-in user's full shell is kept off CT 102 (which holds the AI stack's secrets).
+# Anyone who signs in gets everything this container can reach: mount only what you intend to expose.
+services:
+  cptr:
+    image: ghcr.io/open-webui/computer:latest
+    container_name: cptr
+    restart: unless-stopped
+    ports:
+      - "8000:8000"   # LAN only; Open WebUI connects to http://<this CT>:8000/v1
+    volumes:
+      - cptr-data:/data
+      - /srv/projects:/projects
+
+volumes:
+  cptr-data:
