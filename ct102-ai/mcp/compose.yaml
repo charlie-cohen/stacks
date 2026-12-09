@@ -1,4 +1,4 @@
-# Proxmox MCP server (ProxmoxMCP-Plus) for Hermes and Open WebUI.
+# Proxmox MCP server (ProxmoxMCP-Plus).
 # Native Streamable HTTP at http://proxmox-mcp:8000/mcp on the internal `ai` network.
 # No published port: only containers on `ai` can reach it, and every call needs MCP_API_KEY.
 services:

@@ -1,4 +1,4 @@
-# MCP servers for Hermes and Open WebUI
+# MCP servers for Open WebUI
 
 | Server | How it runs | Credential |
 |---|---|---|
@@ -12,7 +12,7 @@ and read access, and nothing at the node/permission level.
 
 ```bash
 pveum role add McpOps --privs "Sys.Audit Datastore.Audit SDN.Audit VM.Audit VM.PowerMgmt VM.Allocate VM.Config.CPU VM.Config.Memory VM.Config.Disk VM.Config.Network VM.Config.Options VM.Config.HWType VM.Config.CDROM VM.Config.Cloudinit VM.Snapshot VM.Snapshot.Rollback VM.Backup VM.Clone Datastore.AllocateSpace Datastore.AllocateTemplate Pool.Audit"
-pveum user add mcp@pve --comment "MCP server for Hermes/Open WebUI"
+pveum user add mcp@pve --comment "MCP server for Open WebUI"
 pveum user token add mcp@pve mcp --privsep 1        # prints the secret ONCE: put it straight into config.json
 pveum acl modify / --users mcp@pve --roles McpOps
 pveum acl modify / --tokens 'mcp@pve!mcp' --roles McpOps
@@ -33,8 +33,7 @@ chmod 600 .env; chown 1000:1000 proxmox-config proxmox-config/config.json   # co
 
 ## Clients
 
-- Hermes: `mcp_servers` in its config, URL `http://proxmox-mcp:8000/mcp`, header `Authorization: Bearer ${MCP_API_KEY}`.
-- Open WebUI: Admin > Settings > External Tools > MCP (Streamable HTTP), same URL and bearer key.
+- Open WebUI: Admin > Settings > External Tools, MCP (Streamable HTTP), URL `http://proxmox-mcp:8000/mcp`, bearer `MCP_API_KEY`; restrict tools with a Function Name Filter List.
 - GitHub: same two places, URL `https://api.githubcopilot.com/mcp/`, header `Authorization: Bearer <PAT>`.
   Keep the PAT in each app's `.env`, never in this repo.
 
