@@ -100,10 +100,10 @@ Concepts: **CT** = LXC container sharing the host kernel (fast, light). **VM** =
 
 ```bash
 docker ps                               # running containers (-a includes stopped)
-docker logs -f --tail 100 hermes        # follow recent logs
-docker exec -it hermes sh               # shell inside a container
-docker inspect hermes --format '{{json .NetworkSettings.Networks}}'   # IPs and networks
-docker port hermes                      # which ports are published to the host
+docker logs -f --tail 100 open-webui        # follow recent logs
+docker exec -it open-webui sh               # shell inside a container
+docker inspect open-webui --format '{{json .NetworkSettings.Networks}}'   # IPs and networks
+docker port open-webui                      # which ports are published to the host
 docker network inspect ai               # who is on the ai network; subnet
 docker compose up -d                    # create/start what the compose file says
 docker compose up -d --force-recreate   # re-read .env and recreate (plain restart does NOT)
@@ -133,9 +133,9 @@ journalctl -f                          # follow everything
 ## 8. PostgreSQL (CT 101)
 
 ```bash
-psql -h <lab-ip> -U mem0 -d mem0     # connect (TLS required by pg_hba hostssl lines)
+psql -h <lab-ip> -U <role> -d <db>    # connect (TLS required by pg_hba hostssl lines)
 \l   \c dbname   \dt   \du               # list dbs, switch db, list tables, list roles
-SELECT count(*) FROM memories_qwen3;
+SELECT count(*) FROM <table>;
 ```
 
 Concepts: `pg_hba.conf` decides who may connect from which IP and with what auth (`hostssl` = TLS only). The server must be reloaded after edits (`systemctl reload postgresql`). Databases: `npm`, `mem0` (vectors, pgvector extension), `mem0_app`.
@@ -184,7 +184,6 @@ Mac side: `tmutil destinationinfo` lists destinations; `tmutil removedestination
 ## 13. macOS tools used
 
 ```bash
-launchctl list | grep hermes                          # is a launchd job loaded; shows PID and last exit
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/NAME.plist   # load (also needed after editing the plist)
 launchctl bootout   gui/$(id -u) ~/Library/LaunchAgents/NAME.plist   # unload
 launchctl kickstart -k gui/$(id -u)/LABEL             # restart; does NOT re-read an edited plist
@@ -197,18 +196,12 @@ lsof -nP -iTCP:PORT -sTCP:LISTEN                      # who owns a port
 
 ## 14. Secrets handling (our rules)
 
-- Keys live in `.env` files (mode 600): `/opt/mem0/.env`, `/root/.hermes/.env`. Never paste them into chats, docs or public repos.
-- Use them without showing them: `KEY=$(ssh docker "grep '^API_SERVER_KEY=' /root/.hermes/.env | cut -d= -f2-")` then `-H "Authorization: Bearer $KEY"`.
 - The public `stacks` repo gets no IPs or secrets; `main` requires PRs.
 
-## 15. Hermes, VS Code and the AI stack
+## 15. VS Code and the AI stack
 
-- **Hermes** API: OpenAI-compatible, `http://hermes:8642/v1` inside Docker net `ai`; model `hermes-agent`; auth is `API_SERVER_KEY`.
-- **Mac to Hermes:** launchd agent `local.hermes-tunnel` runs `ssh -N -L 127.0.0.1:8642:<container-ip>:8642 docker`; VS Code's user-level `chatLanguageModels.json` (Custom Endpoint) targets `http://localhost:8642/v1/chat/completions`. If the container IP changes, update the plist.
-- **Open WebUI:** Admin > Connections, OpenAI type, `http://hermes:8642/v1`.
-- **mem0** (shared memory): `http://mem0:8000`, vectors in CT 101 db `mem0`; LLM and embeddings through llama-swap.
-- **Hermes tools:** Proxmox MCP and GitHub MCP, trimmed via `mcp_servers.<name>.tools` lists in `/root/.hermes/config.yaml`.
-- **Skills:** `/root/.hermes/skills/...`; delete `.skills_prompt_snapshot.json` if skills look stale.
+- VS Code reaches models through its user-level `chatLanguageModels.json` (Custom Endpoint) pointed at llama-swap or Open WebUI.
+- Open WebUI is the agent harness (tools: Open Terminal, Computer, Proxmox MCP).
 
 ## 16. A troubleshooting routine that always works
 
@@ -250,7 +243,7 @@ Concepts: a **pool** is made of disks; **datasets** are folders with their own s
 - **llama-swap** (`/opt/llama-swap`, :9292) is a router in front of llama.cpp: it loads whichever model a request names (`devstral-small`, `gpt-oss`, `task`, `embed`, `qwen-coder`...) and unloads the previous one. Its config file maps model ids to launch commands; edit it, then `docker compose up -d --force-recreate`.
 - Test it: `curl -s localhost:9292/v1/models` and a chat call to `/v1/chat/completions`. A slow first reply is the model loading.
 - If a model is missing from VS Code or Open WebUI, check the id spelled in llama-swap's config first.
-- **Open WebUI** (:3000, `ai.lan...`) takes connections under Admin > Connections: Ollama/OpenAI-type URLs. The Hermes connection is `http://hermes:8642/v1`. A filter function calls mem0 for memory (pasted in by hand).
+- **Open WebUI** (:3000, `ai.lan...`) takes connections under Admin > Connections: Ollama/OpenAI-type URLs.
 - Logs: `docker logs --tail 100 open-webui`, `docker logs --tail 100 llama-swap`.
 
 ## 20. Authentik (CT 102, SSO)
@@ -297,7 +290,6 @@ gh api repos/OWNER/REPO/rulesets    # read branch rules
 ```
 
 - The public `stacks` repo holds sanitized stack files only: no IPs, real domains, GPU UUIDs, tokens or `.env`. `main` has a ruleset that requires a PR and blocks force-push and delete. `.gitignore` covers `**/.env` and `*.bak*`.
-- Hermes may open draft PRs but cannot merge; you do that.
 - A restore of old code: `git log -p -- file`, `git show COMMIT:path > file`, `git revert COMMIT`.
 
 ## 24. llama-swap, models and GPUs (CT 102)
@@ -357,7 +349,7 @@ docker network inspect ai                             # both containers must be 
 - **Do not chat with `rerank` or `embed`** in the model picker; they are not chat models (a 13k-token Open WebUI prompt overflows their context). Hide them under Workspace > Models.
 - **Task model** and **compaction model** are set under Admin > Settings > Interface; compaction needs a larger context than `task` has.
 - **Vision:** gpt-oss is text only. Options are a multimodal main model (`--mmproj`), or an Open WebUI Filter function whose `inlet()` swaps images for captions from `qwen3-vl`. Tick Vision on the model so the upload button shows.
-- **Filter functions** (such as the mem0 memory filter) run inside Open WebUI as Python, edit the request in `inlet`, and make normal HTTP calls to llama-swap. They are pasted in under Admin > Functions and switched on Global.
+- **Filter functions** run inside Open WebUI as Python, edit the request in `inlet`, and make normal HTTP calls to llama-swap. They are pasted in under Admin > Functions and switched on Global.
 - **Language drift** (answers in German or Spanish) came from a rebuilt model with default sampling and no language line; add "Reply in the language the user writes in" and copy sampling from the yaml (`temp 1.0, top-p 1.0, top-k 0` for gpt-oss, `0.15` for devstral).
 - **OIDC:** one generic provider only, pointed at Authentik. `ENABLE_OAUTH_PERSISTENT_CONFIG=false` makes `.env` win.
 
@@ -427,24 +419,15 @@ curl -sI https://cloud.example.com | grep -i strict   # real HSTS header (the ad
 - **OnlyOffice** uses internal https `.lan` URLs for DocumentServer and Storage; needs `ALLOW_PRIVATE_IP_ADDRESS=true` to call Nextcloud on a private IP. "Download without jwt" in the log is a test without a token.
 - Safe to ignore in the overview: Whiteboard, Talk backend, Client Push, AppAPI, email, 2FA enforcement.
 
-## 29. Hermes, MCP and mem0 (CT 102)
+## 29. MCP (CT 102)
 
 ```bash
-docker logs --tail 100 hermes
-docker exec hermes hermes memory status                 # mem0 provider active?
-docker exec hermes hermes plugins install mem0ai/mem0/integrations/hermes-plugin-mem0
-ls /root/.hermes/skills/*/                              # skills; delete .skills_prompt_snapshot.json if the list looks stale
-KEY=$(grep '^API_SERVER_KEY=' /root/.hermes/.env | cut -d= -f2-)    # never echo it
-curl -s -H "Authorization: Bearer $KEY" http://hermes:8642/v1/models   # from a container on the ai net
 docker exec -it proxmox-mcp sh                          # proxmox MCP container (/opt/mcp, port 8000 inside)
 curl -s -H "Authorization: Bearer $MCP_API_KEY" http://proxmox-mcp:8000/mcp   # protocol check, not a REST call
 ```
 
-- **MCP** = a standard way to give an agent tools. Hermes has two servers in `/root/.hermes/config.yaml` under `mcp_servers`: Proxmox (`http://proxmox-mcp:8000/mcp`, bearer key, PVE user `mcp@pve` with role `McpOps`, no Sys.Modify, `execute_*` tools denied) and GitHub (hosted endpoint, fine-grained PAT in `.env`). Trim tools with `mcp_servers.<name>.tools.include` (fnmatch globs). Keep merge and delete tools out.
-- **Agent looping** on its own MCP install or flooding context: remove stale skills and memory notes and keep one accurate skill (`homelab-context`), then start a fresh chat so the skills snapshot reloads.
+- **MCP** = a standard way to give an agent tools. Proxmox MCP (`http://proxmox-mcp:8000/mcp`, bearer key, PVE user `mcp@pve`, read-only PVEAuditor) is added to Open WebUI as an external tool server with a read-only function filter.
 - **Cloudflare MCP in Open WebUI:** add as an external tool server over OAuth; re-check the scopes the login granted and trim write access. Builtin tools like Tool Creation and Automations are worth switching off.
-- **Hermes terminal backend is local and unsandboxed**, so `API_SERVER_KEY` must stay secret; the API port is unpublished on purpose. `9119 address in use` is harmless (the dashboard already serves it).
-- **mem0** (`/opt/mem0`, `http://mem0:8000`, auth header from `ADMIN_API_KEY`): `curl -H "Authorization: Bearer $KEY" http://mem0:8000/memories?user_id=<user>&limit=500` (the default page is only 20). Config overrides (LLM `task`, embedder `embed`, 2560 dims, collection `memories_qwen3`, `hnsw` off because pgvector HNSW caps at 2000 dims) go in via `POST /configure` and persist in the `mem0_app` DB.
 - **Never paste tokens into a chat**: memory extraction once stored a GitHub token. If it happens, revoke it, then wipe the memory and the history DB.
 
 ## 30. Authentik operations (CT 102, `/opt/authentik`)
@@ -604,8 +587,6 @@ Get-ScheduledTask | ? TaskName -like 'simple-acme*'
 | Time Machine cannot connect | smbd bound to localhost | `ss -ltnp \| grep 445`; restart `smbd` |
 | Nextcloud Assistant idle | Worker stopped | `systemctl status nc-taskworker` |
 | `Config value were not updated` (occ) | Already that value | Read it back with `config:app:get` |
-| mem0 returns only 20 rows | Default page size | Add `limit=` |
-| Agent loops on tools | Stale skills or notes | Prune skills, fresh chat |
 | Node freezes with NVMe I/O errors | NVMe power-state bug | GRUB `nvme_core.default_ps_max_latency_us=0` |
 | Cert warning on an IP | Certs are for names | Use the `.lan` name |
 | `OOMKilled: true` | Memory limit working | Raise the limit or reduce the job |
@@ -616,18 +597,16 @@ Get-ScheduledTask | ? TaskName -like 'simple-acme*'
 | --- | --- |
 | Network map and symptom table | `~/ssh/homelab-troubleshooting.md` |
 | SSH config and key | `~/.ssh/config`, `~/.ssh/id_ed25519_2026` |
-| Hermes tunnel | `~/Library/LaunchAgents/local.hermes-tunnel.plist` |
 | VS Code model entries | `~/Library/Application Support/Code/User/chatLanguageModels.json` |
 | Docker stacks (CT 102) | `/opt/<stack>/compose.yaml` and `.env` |
-| Hermes home, config, skills | `/root/.hermes/` (`config.yaml`, `.env`, `skills/`) |
 | NPM data | `/opt/docker/npm/data` on CT 105 |
 | CT firewalls | `/etc/pve/firewall/<ctid>.fw` on node1 |
 | OPNsense config backups | `/conf/config.xml.bak-*` |
 | Claude memory notes | `~/.claude/projects/-Users-<me>-ssh/memory/` |
 | llama-swap config and models | /opt/llama-swap/models/llama-swap.yaml (CT 102) |
 | Open WebUI, Docling, Nextcloud stacks | /opt/open-webui, /opt/docling (CT 102); /opt/docker/docs (CT 104) |
-| Authentik, mem0, MCP, Hermes | /opt/authentik, /opt/mem0, /opt/mcp, /opt/hermes (CT 102) |
+| Authentik, MCP | /opt/authentik, /opt/mcp (CT 102) |
 | Homepage and Beszel | /opt/docker/homepage, /opt/docker/beszel (CT 106) |
-| Tunnel config versions, dashboard steps, Hermes skills | project files: https/, dashboard/, hermes/ |
+| Tunnel config versions, dashboard steps | project files: https/, dashboard/ |
 | Public sanitized stacks | github.com/<owner>/stacks (per-CT folders, PRs only) |
 | Dated config backups | \*.bak-YYYY-MM-DD-reason next to each file; delete after about a week |

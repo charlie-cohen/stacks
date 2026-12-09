@@ -12,7 +12,7 @@ services:
     network_mode: host # the hub connects to <ct-ip>:45876 over SSH
     volumes:
       - ./beszel_agent_data:/var/lib/beszel-agent
-      - /var/run/docker.sock:/var/run/docker.sock:ro # read-only: stats, never control
+      - /var/run/docker.sock:/var/run/docker.sock:ro # NOTE: :ro on a socket does not block API writes; treat this agent as able to control Docker
     environment:
       LISTEN: 45876
       KEY: ${BESZEL_HUB_KEY} # the hub's public key, from beszel_data/id_ed25519.pub on CT 106

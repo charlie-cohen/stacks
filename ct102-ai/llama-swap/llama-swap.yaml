@@ -31,7 +31,7 @@ models:
       llama-server --port ${PORT}
       --model /models/gpt-oss-20b-F16.gguf
       -ngl 99 --jinja -fa on
-      -c 131072
+      -c 32768
       -ctk q8_0 -ctv q8_0
       -b 2048 -ub 2048
       --temp 1.0 --top-p 1.0 --top-k 0
