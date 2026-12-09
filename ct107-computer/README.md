@@ -16,3 +16,11 @@ Gateway tab. Needs Open WebUI 0.10.0+ for branching. Models show as `cptr/<works
 
 ## Security
 Same trust as sitting at the machine. Put it behind LAN only (no tunnel); if ever exposed, use Authentik forward auth.
+
+## Notes from the real deployment
+- Open WebUI Computer is set up as a separate CT on the lab network; 107 is the ID used here.
+- In Computer, add `/projects` (root path) as the workspace. Files under `/home/cptr` can be lost when the container is rebuilt.
+- `/projects` must be writable by the container user (chown it on the CT).
+- Computer needs its own model: Settings > Connections (OpenAI-compatible, the local llama-swap `/v1` URL; any API key text if required), then Gateway tab > choose a chat model. If unset it picks the first model listed, which may be an embedding model and produces looping garbage.
+- Open WebUI side: Admin > Settings > Connections > OpenAI API, URL `http://<computer CT>:8000/v1`, the gateway key, headers from the Gateway tab; leave Prefix ID blank.
+- Port 8000 is open to the whole lab network; restrict it to Open WebUI's host and your workstation if desired.
