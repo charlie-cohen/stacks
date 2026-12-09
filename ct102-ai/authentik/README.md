@@ -15,6 +15,8 @@ flowchart LR
   owui -.->|OIDC| ak
   nc -.->|"OIDC (user_oidc app)"| ak
   pve -.->|"OIDC (OpenID realm)"| ak
+  user -->|"pgadmin.lan.example.com"| pga["pgAdmin<br/>CT 101"]
+  pga -.->|"OIDC (built-in OAuth2)"| ak
   user -->|"npm.lan.example.com"| npm["Nginx Proxy Manager<br/>CT 105 edge"]
   npm -.->|"forward auth (embedded outpost)"| ak
 ```
@@ -35,6 +37,7 @@ flowchart LR
 | Nginx Proxy Manager app | Proxy provider in forward-auth (single application) mode on the embedded outpost, authentik admins only. NPM checks it before serving its admin page; see `ct105-edge/npm/README.md`. |
 | Homepage app | Forward-auth proxy provider on the embedded outpost, authentik admins only, in front of the dashboard on CT 106. |
 | Beszel app | OIDC provider for Beszel's built-in OAuth2 login (web and iPhone app), authentik admins only. |
+| pgAdmin app | OIDC provider for pgAdmin's built-in OAuth2 login, authentik admins only. |
 | Proxmox VE app | OIDC provider for Proxmox's built-in OpenID realm, open to authentik admins only. Its `pve-admins` entitlement arrives in Proxmox as the group `pve-admins-authentik`. |
 
 The blueprint is declarative: the worker re-applies it, so changes belong in the file, not only in the admin UI.
@@ -116,6 +119,37 @@ shred -u /root/authentik-proxmox.secret
 - `--groups-overwrite 1` makes authentik the source of truth: removing an entitlement removes the Proxmox group at the next login. It only touches `@authentik` users.
 - Second factors happen in authentik, so authentik users need no Proxmox TFA. Keep TFA on `root@pam`.
 - Proxmox sends the browser's own address as the redirect URI, so every way you open Proxmox must be listed in the provider (`PROXMOX_HOST` and `PROXMOX_LAN_URL`).
+
+## Signing in to pgAdmin
+
+pgAdmin (CT 101, under Apache at `/pgadmin4`) uses its built-in OAuth2/OIDC login. The login page shows a **Login with authentik** button, and the email/password form stays on as the fallback.
+
+Setup on CT 101 (once). Put the client secret from authentik (Applications > Providers > pgAdmin) in `/etc/pgadmin/authentik.secret`, owned `root:www-data`, mode `640`, without ever typing it into a command line. Then add to `/usr/pgadmin4/web/config_local.py`:
+
+```python
+with open("/etc/pgadmin/authentik.secret") as f:
+    _AK_SECRET = f.read().strip()
+
+AUTHENTICATION_SOURCES = ["oauth2", "internal"]
+OAUTH2_AUTO_CREATE_USER = True
+OAUTH2_CONFIG = [{
+    "OAUTH2_NAME": "authentik",
+    "OAUTH2_DISPLAY_NAME": "authentik",
+    "OAUTH2_CLIENT_ID": "pgadmin",
+    "OAUTH2_CLIENT_SECRET": _AK_SECRET,
+    "OAUTH2_SERVER_METADATA_URL": "https://auth.<domain>/application/o/pgadmin/.well-known/openid-configuration",
+    "OAUTH2_SCOPE": "openid email profile",
+    "OAUTH2_USERNAME_CLAIM": "email",
+    "OAUTH2_ICON": "fa-key",
+    "OAUTH2_BUTTON_COLOR": "#fd4b2d",
+}]
+```
+
+Then `systemctl restart apache2`.
+
+- pgAdmin keeps OAuth2 users apart from its internal users, even with the same email. The first authentik login creates a new pgAdmin user with the plain User role and no saved servers. Promote it to Administrator from the old internal admin (Users), and move saved servers over with Tools > Import/Export Servers.
+- pgAdmin can't reuse an OAuth2 login as a key for saved DB passwords, so it asks for a master password once per session if you save them.
+- Only switch `AUTHENTICATION_SOURCES` to `["oauth2"]` after an authentik user is an Administrator; keeping `internal` is the way back in when authentik is down.
 
 ## Signing in to Nginx Proxy Manager
 
