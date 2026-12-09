@@ -2,7 +2,7 @@
 # - Invite-only sign-up flow ("invite-enrollment"): username, name, email, password, then a passkey or TOTP.
 # - Every login must use a second factor; users without one are asked to add a passkey or TOTP.
 # - Open WebUI and Nextcloud as OIDC apps, open to the homelab-users group and authentik admins.
-# - Proxmox VE as an OIDC app for authentik admins, with a pve-admins entitlement for its groups claim.
+# - Proxmox VE as an OIDC app for authentik admins and the pve-admins group, with a pve-admins entitlement for its groups claim.
 # - Nginx Proxy Manager admin behind forward auth (proxy provider on the embedded outpost), authentik admins only.
 # - Homepage dashboard behind forward auth, and Beszel monitoring as an OIDC app, authentik admins only.
 # - pgAdmin as an OIDC app (its built-in OAuth2 login), authentik admins only.
@@ -16,6 +16,11 @@ entries:
     id: group-users
     identifiers:
       name: homelab-users
+  # Day-to-day Proxmox admins who are not authentik admins. Membership is set by hand, not here.
+  - model: authentik_core.group
+    id: group-pve-admins
+    identifiers:
+      name: pve-admins
 
   # ---------- Invite-only enrollment ----------
   - model: authentik_stages_prompt.prompt
@@ -317,6 +322,12 @@ entries:
       target: !KeyOf app-proxmox
       group: !Find [authentik_core.group, [name, authentik Admins]]
       order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf app-proxmox
+      group: !KeyOf group-pve-admins
+    attrs:
+      order: 1
   - model: authentik_core.applicationentitlement
     id: ent-pve-admins
     identifiers:
@@ -327,6 +338,12 @@ entries:
       target: !KeyOf ent-pve-admins
       group: !Find [authentik_core.group, [name, authentik Admins]]
       order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ent-pve-admins
+      group: !KeyOf group-pve-admins
+    attrs:
+      order: 1
 
   # ---------- Nginx Proxy Manager admin (forward auth) ----------
   # NPM has no OIDC or header login of its own, so NPM itself asks authentik
