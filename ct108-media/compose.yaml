@@ -36,6 +36,13 @@ services:
       - ./config/qbittorrent:/config
       - /data:/data
 
+  flaresolverr:   # Cloudflare-challenge helper for Prowlarr: add as a proxy (http://flaresolverr:8191/) with a tag, then tag only the indexers that need it
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    restart: unless-stopped
+    environment: {LOG_LEVEL: info, TZ: "${TZ:-America/New_York}"}
+    expose: ["8191"]
+    mem_limit: 1g
+
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
     restart: unless-stopped
