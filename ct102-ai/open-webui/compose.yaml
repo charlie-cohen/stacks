@@ -51,7 +51,7 @@ services:
     container_name: searxng
     image: searxng/searxng:latest
     ports:
-      - "8085:8080"
+      - "8080:8080" # live SearXNG publishes 8080 (it runs from its own stack as searxng-core)
     volumes:
       - ./searxng:/etc/searxng:rw
     restart: unless-stopped
