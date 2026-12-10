@@ -28,7 +28,7 @@ the Cloudflare tunnel (its terms restrict video). Back up `config/`, not media.
 
 ## Notes from the real deployment
 - Recyclarr: v7 could not read current TRaSH templates; `:8` runs the daily sync fine.
-- ProtonVPN: generate a WireGuard config with NAT-PMP on (Plus plan needed for P2P and port forwarding), set `SERVER_COUNTRIES`, and add every subnet you browse from to `FIREWALL_OUTBOUND_SUBNETS`. Gluetun prints the forwarded port; set it as qBittorrent's incoming port (it can change after a reconnect).
+- ProtonVPN: generate a WireGuard config with NAT-PMP on (Plus plan needed for P2P and port forwarding), set `SERVER_COUNTRIES`, and add every subnet you browse from to `FIREWALL_OUTBOUND_SUBNETS`. Gluetun prints the forwarded port; qBittorrent follows it automatically via the compose `VPN_PORT_FORWARDING_UP_COMMAND` (needs "Bypass authentication for clients on localhost" in qBittorrent's Web UI options).
 - qBittorrent: default save path `/data/torrents`; add it to Radarr/Sonarr with host `gluetun`, port 8080 (Sonarr's default category is `tv-sonarr`).
 - Jellyfin: point the YouTube library at `/data/media/youtube/shows` (Pinchflat writes `shows/<channel>/`), type Shows, turn off online metadata fetchers, trickplay/chapter extraction and "save into media folders" (media is mounted read-only). Do not keep backups inside Jellyfin's `data/root/default` folder: every folder there becomes a library.
 - AdGuard may block Proton domains (`proton.me`, `protonvpn.*`); allow-list them.
