@@ -60,7 +60,7 @@ services:
     volumes: ["./config/bazarr:/config", "/data/media:/data/media"]
 
   recyclarr:
-    image: ghcr.io/recyclarr/recyclarr:7   # v8+ is a server app; v7 is the CLI + cron image
+    image: ghcr.io/recyclarr/recyclarr:8
     restart: unless-stopped
     user: "1000:1000"
     environment: {TZ: "${TZ:-America/New_York}"}
