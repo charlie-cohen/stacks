@@ -1,0 +1,99 @@
+# Media stack for CT 108 "media". One /data mount so *Arr apps can hardlink.
+# Layout: /data/torrents, /data/media/{movies,tv,youtube}
+# Image names are from memory of each project's docs: verify before first pull.
+name: media
+
+x-env: &env
+  PUID: "1000"
+  PGID: "1000"
+  TZ: ${TZ:-America/New_York}
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun:/dev/net/tun]
+    env_file: .env   # VPN_SERVICE_PROVIDER, VPN_TYPE, WIREGUARD_* or OPENVPN_* (provider-specific)
+    ports:
+      - "8080:8080"  # qBittorrent UI (published through gluetun)
+    volumes:
+      - ./config/gluetun:/gluetun
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    network_mode: "service:gluetun"   # all torrent traffic goes through the VPN only
+    depends_on:
+      gluetun: {condition: service_healthy}
+    environment: {<<: *env, WEBUI_PORT: "8080"}
+    volumes:
+      - ./config/qbittorrent:/config
+      - /data:/data
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["9696:9696"]
+    volumes: ["./config/prowlarr:/config"]
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["8989:8989"]
+    volumes: ["./config/sonarr:/config", "/data:/data"]
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["7878:7878"]
+    volumes: ["./config/radarr:/config", "/data:/data"]
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["6767:6767"]
+    volumes: ["./config/bazarr:/config", "/data/media:/data/media"]
+
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:latest
+    restart: unless-stopped
+    user: "1000:1000"
+    environment: {TZ: "${TZ:-America/New_York}"}
+    volumes: ["./config/recyclarr:/config"]
+
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["8096:8096"]
+    volumes:
+      - ./config/jellyfin:/config
+      - /data/media:/data/media:ro
+    # GPU transcoding later: add the NVIDIA runtime + GPU reservation here.
+
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    restart: unless-stopped
+    init: true
+    environment: {TZ: "${TZ:-America/New_York}"}
+    ports: ["5055:5055"]
+    volumes: ["./config/seerr:/app/config"]
+
+  pinchflat:   # YouTube channel/playlist subscriptions -> Jellyfin "YouTube" library
+    image: ghcr.io/kieraneglin/pinchflat:latest
+    restart: unless-stopped
+    environment: {TZ: "${TZ:-America/New_York}"}
+    ports: ["8945:8945"]
+    volumes: ["./config/pinchflat:/config", "/data/media/youtube:/downloads"]
+
+  metube:      # one-off "download this URL" into the same library
+    image: ghcr.io/alexta69/metube:latest
+    restart: unless-stopped
+    environment: {DOWNLOAD_DIR: /downloads, UID: "1000", GID: "1000"}
+    ports: ["8081:8081"]
+    volumes: ["/data/media/youtube/oneoffs:/downloads"]
