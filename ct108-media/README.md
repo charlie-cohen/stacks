@@ -9,7 +9,8 @@ a Jellyfin library.
 2. Create a 256 GB volume on the bulk pool and bind-mount it at `/data`, then:
    `mkdir -p /data/torrents /data/media/{movies,tv,youtube/oneoffs} && chown -R 1000:1000 /data`
    (one mount for everything is what makes hardlinks work).
-3. `mkdir -p /opt/media`, copy `compose.yaml`, `cp .env.example .env`, fill in the VPN values, `chmod 600 .env`.
+3. `mkdir -p /opt/media/config/{seerr,recyclarr} && chown -R 1000:1000 /opt/media/config` (Seerr crash-loops on a root-owned config dir), copy `compose.yaml`, `cp .env.example .env`, fill in the VPN values, `chmod 600 .env`.
+   Debian's docker.io Compose cannot `compose pull` (manifest unknown): use Docker's official repo build, or `docker pull` each image and `up -d --pull never`.
 4. Start the VPN first and check it: `docker compose up -d gluetun && docker logs gluetun`, then `docker compose up -d`.
 5. Snapshot the CT.
 
