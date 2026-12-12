@@ -1,0 +1,21 @@
+# Hindsight (vectorize-io) memory server: TRIAL, not deployed.
+# API + MCP on :8888, admin UI on :9999, internal `ai` network only (no published ports).
+# Uses an external Postgres (CT 101, database `hindsight`, pgvector) instead of the bundled embedded one.
+# LLM = qwen3.6-27b through llama-swap (loads on demand; writes wait for the swap).
+# Env var names from https://hindsight.ai/oss/developer/configuration (embeddings settings not verified yet).
+services:
+  hindsight:
+    image: ghcr.io/vectorize-io/hindsight:latest   # pin by digest before real use
+    container_name: hindsight
+    restart: unless-stopped
+    environment:
+      HINDSIGHT_API_LLM_PROVIDER: openai
+      HINDSIGHT_API_LLM_BASE_URL: http://llama-swap:8080/v1
+      HINDSIGHT_API_LLM_MODEL: qwen3.6-27b
+      HINDSIGHT_API_LLM_API_KEY: ${LLAMA_SWAP_KEY:-none}
+      HINDSIGHT_API_DATABASE_URL: ${HINDSIGHT_DATABASE_URL}   # postgresql://hindsight:...@10.0.10.101:5432/hindsight
+    networks: [ai]
+
+networks:
+  ai:
+    external: true
