@@ -20,10 +20,13 @@ exposed over Streamable HTTP with [supergateway](https://github.com/supercorp-ai
 - `--stateful` is required. In stateless mode each request spawns a fresh obs-mcp and the tool
   call races the OBS connection ("Not connected or identified").
 - OBS must be reachable from the Docker host on the WebSocket port.
-- obs-mcp has 125 tools; `compose.yaml` allowlists 55 with repeated `--tools` flags (supergateway 4.2.0+),
-  which keeps small models focused. It includes scene/input/scene-item creation and
-  `obs-start-stream` / `obs-stop-stream`, so anyone holding the API key can control OBS.
+- obs-mcp has 125 tools; `compose.yaml` allowlists 25 (repeated `--tools` flags, supergateway 4.2.0+) for
+  scene composition only: read tools plus create-scene/input/scene-item, set-scene-item-transform/enabled,
+  set-input-settings, remove-scene-item. Stream, record, mute, volume, transition and scene-switching tools are
+  deliberately NOT exposed, so a model using this gateway cannot go live or change the program scene.
   Edit the `--tools` list to change what clients see.
+- Sizing items is done with scale and position only (no bounds tool): scale = target size / source size
+  (use `obs-get-video-settings` for the canvas size). Stacking is by creation order; add the base layer first.
 - Creating a scene or input through obs-mcp can switch OBS's program scene; tell the model to switch back.
 - Models: small models (4B) were unreliable for write requests and ignored the confirm-before-stream rule;
   a ~27B model handled them. Put "confirm before starting or stopping a stream" in the system prompt.

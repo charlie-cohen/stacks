@@ -23,53 +23,27 @@ services:
       - --tools
       - obs-get-stats
       - --tools
+      - obs-get-video-settings
+      - --tools
       - obs-get-scene-list
       - --tools
       - obs-get-current-scene
       - --tools
-      - obs-set-current-scene
-      - --tools
       - obs-get-preview-scene
-      - --tools
-      - obs-set-preview-scene
       - --tools
       - obs-get-studio-mode
       - --tools
-      - obs-set-studio-mode
-      - --tools
       - obs-get-scene-items
-      - --tools
-      - obs-set-scene-item-enabled
       - --tools
       - obs-get-scene-item-transform
       - --tools
-      - obs-set-scene-item-transform
-      - --tools
       - obs-get-scene-item-id
-      - --tools
-      - obs-create-scene
-      - --tools
-      - obs-create-input
-      - --tools
-      - obs-create-scene-item
       - --tools
       - obs-get-input-kind-list
       - --tools
       - obs-get-input-list
       - --tools
       - obs-get-input-settings
-      - --tools
-      - obs-set-input-settings
-      - --tools
-      - obs-get-input-mute
-      - --tools
-      - obs-set-input-mute
-      - --tools
-      - obs-toggle-input-mute
-      - --tools
-      - obs-get-input-volume
-      - --tools
-      - obs-set-input-volume
       - --tools
       - obs-get-special-inputs
       - --tools
@@ -79,55 +53,21 @@ services:
       - --tools
       - obs-get-source-filter
       - --tools
-      - obs-set-source-filter-enabled
-      - --tools
-      - obs-set-source-filter-settings
-      - --tools
       - obs-get-source-screenshot
       - --tools
-      - obs-get-stream-status
+      - obs-create-scene
       - --tools
-      - obs-start-stream
+      - obs-create-input
       - --tools
-      - obs-stop-stream
+      - obs-create-scene-item
       - --tools
-      - obs-get-record-status
+      - obs-set-scene-item-transform
       - --tools
-      - obs-start-record
+      - obs-set-scene-item-enabled
       - --tools
-      - obs-stop-record
+      - obs-set-input-settings
       - --tools
-      - obs-pause-record
-      - --tools
-      - obs-resume-record
-      - --tools
-      - obs-get-replay-buffer-status
-      - --tools
-      - obs-start-replay-buffer
-      - --tools
-      - obs-stop-replay-buffer
-      - --tools
-      - obs-save-replay-buffer
-      - --tools
-      - obs-get-virtual-cam-status
-      - --tools
-      - obs-toggle-virtual-cam
-      - --tools
-      - obs-get-transition-list
-      - --tools
-      - obs-get-current-transition
-      - --tools
-      - obs-set-current-transition
-      - --tools
-      - obs-get-transition-duration
-      - --tools
-      - obs-set-transition-duration
-      - --tools
-      - obs-get-hotkey-list
-      - --tools
-      - obs-trigger-hotkey-by-name
-      - --tools
-      - obs-sleep
+      - obs-remove-scene-item
       - --healthEndpoint
       - /healthz
     networks: [ai]
