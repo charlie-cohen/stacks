@@ -1,0 +1,100 @@
+# Media stack for CT 108 "media". One /data mount so *Arr apps can hardlink.
+# Layout: /data/torrents, /data/media/{movies,tv}
+# Image names are from memory of each project's docs: verify before first pull.
+name: media
+
+x-env: &env
+  PUID: "1000"
+  PGID: "1000"
+  TZ: ${TZ:-America/New_York}
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun:/dev/net/tun]
+    env_file: .env   # VPN_SERVICE_PROVIDER, VPN_TYPE, WIREGUARD_* or OPENVPN_* (provider-specific)
+    environment:
+      # Set qBittorrent's listen port to the forwarded port on every (re)connect.
+      # Needs qBittorrent > Options > Web UI > "Bypass authentication for clients on localhost".
+      VPN_PORT_FORWARDING_UP_COMMAND: >-
+        /bin/sh -c 'for i in $$(seq 1 40); do wget -qO- --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8080/api/v2/app/setPreferences && exit 0; sleep 3; done; exit 1'
+    ports:
+      - "8080:8080"  # qBittorrent UI (published through gluetun)
+    volumes:
+      - ./config/gluetun:/gluetun
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    network_mode: "service:gluetun"   # all torrent traffic goes through the VPN only
+    depends_on:
+      gluetun: {condition: service_healthy}
+    environment: {<<: *env, WEBUI_PORT: "8080"}
+    volumes:
+      - ./config/qbittorrent:/config
+      - /data:/data
+
+  flaresolverr:   # Cloudflare-challenge helper for Prowlarr: add as a proxy (http://flaresolverr:8191/) with a tag, then tag only the indexers that need it
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    restart: unless-stopped
+    environment: {LOG_LEVEL: info, TZ: "${TZ:-America/New_York}"}
+    expose: ["8191"]
+    mem_limit: 1g
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["9696:9696"]
+    volumes: ["./config/prowlarr:/config"]
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["8989:8989"]
+    volumes: ["./config/sonarr:/config", "/data:/data"]
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["7878:7878"]
+    volumes: ["./config/radarr:/config", "/data:/data"]
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    restart: unless-stopped
+    environment: *env
+    ports: ["6767:6767"]
+    volumes: ["./config/bazarr:/config", "/data/media:/data/media"]
+
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:8
+    restart: unless-stopped
+    user: "1000:1000"
+    environment: {TZ: "${TZ:-America/New_York}"}
+    volumes: ["./config/recyclarr:/config"]
+
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    restart: unless-stopped
+    runtime: nvidia   # GPU passed into the CT via /etc/pve/lxc/<id>.conf (all /dev/nvidia* nodes)
+    environment:
+      <<: *env
+      NVIDIA_VISIBLE_DEVICES: ${JELLYFIN_GPU_UUID}   # pin by UUID (nvidia-smi -L); /dev/nvidiaN numbering changes per boot
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    ports: ["8096:8096"]
+    volumes:
+      - ./config/jellyfin:/config
+      - /data/media:/data/media:ro
+
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    restart: unless-stopped
+    init: true
+    environment: {TZ: "${TZ:-America/New_York}"}
+    ports: ["5055:5055"]
+    volumes: ["./config/seerr:/app/config"]
