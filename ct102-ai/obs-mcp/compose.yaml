@@ -1,0 +1,77 @@
+services:
+  obs-mcp:
+    image: node:22.22-alpine
+    container_name: obs-mcp
+    restart: unless-stopped
+    env_file: .env
+    # no published ports: reachable only as http://obs-mcp:8000/mcp on the ai network
+    command:
+      - npx
+      - -y
+      - supergateway@4.4.0
+      - --stdio
+      - npx -y obs-mcp@1.1.0
+      - --outputTransport
+      - streamableHttp
+      - --port
+      - "8000"
+      - --streamableHttpPath
+      - /mcp
+      - --stateful
+      - --tools
+      - obs-get-version
+      - --tools
+      - obs-get-stats
+      - --tools
+      - obs-get-video-settings
+      - --tools
+      - obs-get-scene-list
+      - --tools
+      - obs-get-current-scene
+      - --tools
+      - obs-get-preview-scene
+      - --tools
+      - obs-get-studio-mode
+      - --tools
+      - obs-get-scene-items
+      - --tools
+      - obs-get-scene-item-transform
+      - --tools
+      - obs-get-scene-item-id
+      - --tools
+      - obs-get-input-kind-list
+      - --tools
+      - obs-get-input-list
+      - --tools
+      - obs-get-input-settings
+      - --tools
+      - obs-get-special-inputs
+      - --tools
+      - obs-get-filter-kind-list
+      - --tools
+      - obs-get-source-filter-list
+      - --tools
+      - obs-get-source-filter
+      - --tools
+      - obs-get-source-screenshot
+      - --tools
+      - obs-create-scene
+      - --tools
+      - obs-create-input
+      - --tools
+      - obs-create-scene-item
+      - --tools
+      - obs-set-scene-item-transform
+      - --tools
+      - obs-set-scene-item-enabled
+      - --tools
+      - obs-set-input-settings
+      - --tools
+      - obs-remove-scene-item
+      - --healthEndpoint
+      - /healthz
+    networks: [ai]
+
+networks:
+  ai:
+    external: true
