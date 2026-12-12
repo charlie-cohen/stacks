@@ -1,0 +1,21 @@
+[
+ {
+  "name": "node1 (Proxmox, CT 102)",
+  "gpus": [
+   {
+    "gpu_id": "rtx4080",
+    "label": "RTX 4080",
+    "reserved_gb": 0
+   },
+   {
+    "gpu_id": "rtx4070ti",
+    "label": "RTX 4070 Ti",
+    "reserved_gb": 0
+   }
+  ],
+  "ram_gb": 16,
+  "ram_reserved_gb": 2,
+  "ram_bw_gbs": 50,
+  "cpu": "see homelab inventory"
+ }
+]
