@@ -11,7 +11,7 @@ QEMU VM on Proxmox node1: 4 vCPU, 4 GiB RAM, 16 GB disk, q35 machine type, seabi
 | Interface | VLAN | IP | Role |
 | --- | --- | --- | --- |
 | WAN | - | dynamic (CGNAT) | ISP connection |
-| LAN (OPT1) | - | <lan-gateway>/24 | Main LAN: Proxmox, Jetson |
+| LAN (OPT1) | - | <lan-gateway>/24 | Main LAN: Proxmox, servers |
 | VLAN 20 (OPT2) | 20 | <vlan20-gateway>/24 | Services VLAN |
 | VLAN 30 (OPT3) | 30 | <vlan30-gateway>/24 | IoT VLAN |
 | VLAN 40 (OPT4) | 40 | <vlan40-gateway>/24 | Lab VLAN |

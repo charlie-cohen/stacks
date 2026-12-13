@@ -24,7 +24,7 @@ flowchart LR
 
 ## Container
 
-Unprivileged Debian 13 LXC, nesting + keyctl on, 1 GiB RAM, 512 MiB swap, 8 GB disk, Docker.
+Unprivileged Debian 13 LXC, nesting + keyctl on, 768 MiB RAM, 512 MiB swap, 8 GB disk, Docker.
 Both stacks share a Docker network `dash` (`docker network create dash` once) so Homepage
 reads Beszel as `http://beszel:8090`.
 

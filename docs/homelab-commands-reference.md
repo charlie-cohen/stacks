@@ -114,7 +114,7 @@ docker stats                            # live CPU/memory per container
 
 Concepts:
 
-- **Published port** (`8081:80`) is reachable from the LAN. **Unpublished** is only reachable from containers on the same Docker network by name (`http://hermes:8642`). That is how Hermes' API stays private.
+- **Published port** (`8081:80`) is reachable from the LAN. **Unpublished** is only reachable from containers on the same Docker network by name (`http://<service>:8642`). That keeps internal APIs private.
 - **Docker network `ai`** (<docker-subnet>) lets containers reach each other by name. Container IPs change when recreated; names do not.
 - **Compose files** live in `/opt/<stack>/`. Secrets live in `.env` files next to them (mode 600). `.env` is only read when the container is created.
 - Check a secret exists by length, never by printing: `grep '^KEY=' .env | cut -d= -f2- | wc -c`.
@@ -340,7 +340,7 @@ docker compose up -d --force-recreate open-webui      # apply a changed .env
 docker network inspect ai                             # both containers must be on it
 ```
 
-- **Connections:** inside Docker use `http://llama-swap:8080/v1` (not 9292, not a LAN IP). A connection URL with no port defaults to 80 and fails with `Cannot connect to host llama-swap:80`. Hermes is `http://hermes:8642/v1`.
+- **Connections:** inside Docker use `http://llama-swap:8080/v1` (not 9292, not a LAN IP). A connection URL with no port defaults to 80 and fails with `Cannot connect to host llama-swap:80`.
 - **Join the `ai` network:** list `networks: [default, ai]` on the service. Listing only `ai` drops it off the default network and it loses redis and searxng.
 - **Streaming only after refresh:** the websocket is rejected. `CORS_ALLOW_ORIGIN` takes origins separated by `;` (a missing `;` broke it once), and every address you browse from must be listed (including `http://localhost:3000` from a VS Code forwarded port). Needs `ENABLE_WEBSOCKET_SUPPORT=true`, `WEBSOCKET_MANAGER=redis`, and redis URLs with `redis://:PASSWORD@redis:6379/N`. In NPM turn on Websockets Support.
 - **Do not share `.env` with other services.** SearXNG used `env_file: .env` and so received the database URL and keys. Give it its own file.
