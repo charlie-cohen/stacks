@@ -25,7 +25,7 @@ flowchart LR
 
 | Role | Model |
 | --- | --- |
-| Chat | gpt-oss-20b |
+| Chat and agents | Qwen4-35B-A3B, Qwen3.6-27B |
 | Code | Devstral Small 2 24B |
 | Embeddings | Qwen3-Embedding-4B |
 | Reranking | Qwen3-Reranker-4B |

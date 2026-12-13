@@ -15,18 +15,16 @@ Built and run by Charlie, Noisefloor HQ.
 ```mermaid
 flowchart LR
   devices["My devices<br/>Mac, iPhone, laptop"] -->|remote access| cf["Cloudflare<br/>Tunnel + Access"]
-  cf --> jetson
+  cf --> router
   devices -->|at home| router
   subgraph home["Home network"]
-    router["ISP router"]
-    jetson["Jetson Orin Nano<br/>DNS, proxy, tunnel"]
-    pve["Proxmox server<br/>Inference + services"]
-    router --> jetson
+    router["OPNsense VM<br/>router, firewall, tunnel, VPN"]
+    pve["Proxmox server<br/>Inference + services<br/>DNS and proxy in CT 105"]
     router --> pve
   end
 ```
 
-Two machines. A small Nvidia Jetson Orin Nano is the always-on front door. A Proxmox server runs all inference and every service, one container per service.
+One Proxmox server runs everything, one container per service. Its OPNsense VM is the router, firewall, VPN and Cloudflare tunnel connector; a small edge container runs DNS filtering and the reverse proxy.
 
 ## What's inside
 
@@ -42,10 +40,10 @@ Two machines. A small Nvidia Jetson Orin Nano is the always-on front door. A Pro
 
 ## Stack
 
-- **Hardware:** Proxmox server with an RTX 4080 and an RTX 4070 Ti; Nvidia Jetson Orin Nano
+- **Hardware:** Proxmox server with an RTX 4080 and an RTX 4070 Ti
 - **Platform:** Proxmox (LXC containers), Docker
 - **Inference:** llama.cpp behind llama-swap, which loads and unloads models on demand
-- **Models:** gpt-oss-20b (chat), Devstral Small 2 24B (code), Qwen3-Embedding-4B (embeddings), Qwen3-Reranker-4B (reranking), Qwen3-4B-Instruct (small tasks), Qwen3-VL-8B (image descriptions)
+- **Models:** Qwen4-35B-A3B and Qwen3.6-27B (chat, agents), Qwen3-Embedding-4B (embeddings), Qwen3-Reranker-4B (reranking), Qwen3-4B-Instruct (small tasks), Qwen3-VL-8B (image descriptions)
 - **Application:** Open WebUI, Docling, SearXNG, Nextcloud with ONLYOFFICE
 - **Data:** PostgreSQL with pgvector
 - **Network and security:** Cloudflare Tunnel and Access, Nginx Proxy Manager, AdGuard Home, Let's Encrypt
@@ -62,11 +60,13 @@ One folder per machine or container, each holding the configs that run there.
 
 | Folder | Runs on | What's in it |
 | --- | --- | --- |
-| [`ct105-edge/`](ct105-edge) | Proxmox CT 105 | AdGuard Home, Nginx Proxy Manager (moved off the Jetson Orin Nano) |
+| [`ct105-edge/`](ct105-edge) | Proxmox CT 105 | AdGuard Home, Nginx Proxy Manager (moved off a Jetson Orin Nano) |
 | [`ct101-postgres/`](ct101-postgres) | Proxmox CT 101 | PostgreSQL + pgvector, pgAdmin |
 | [`ct102-ai/`](ct102-ai) | Proxmox CT 102 (both GPUs) | llama-swap and its model config, Open WebUI + Redis + SearXNG, docling-serve, authentik (single sign-on) |
 | [`ct103-timemachine/`](ct103-timemachine) | Proxmox CT 103 | Samba Time Machine target for Macs |
 | [`ct104-docs/`](ct104-docs) | Proxmox CT 104 | Nextcloud, ONLYOFFICE, Redis, ClamAV, task worker unit |
+| [`ct107-computer/`](ct107-computer) | Proxmox CT 107 | Open WebUI Computer sandbox |
+| [`vm110-opnsense/`](vm110-opnsense) | Proxmox VM 110 | OPNsense router: VLANs, WireGuard, Cloudflare tunnel connector |
 | [`ct106-dash/`](ct106-dash) | Proxmox CT 106 | Homepage dashboard, Beszel monitoring hub (temps, GPUs, alerts), Beszel agent for the host |
 | [`vm100-win11/`](vm100-win11) | Proxmox VM 100 (Windows 11) | Let's Encrypt certificate for Remote Desktop, auto-renewed |
 | [`docs/`](docs) | | Architecture, AI pipeline, security, lessons learned, command reference |
