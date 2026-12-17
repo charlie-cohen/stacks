@@ -2,7 +2,7 @@
 
 [Samik081/mcp-adguard-home](https://github.com/Samik081/mcp-adguard-home) (MIT), pinned to 0.11.0, so Open WebUI can read AdGuard Home on CT 105.
 
-Status: config only, not yet deployed or tested.
+Status: deployed on CT 102 and tested on 2026-12-17: 29 tools, none of them write tools, about 26 MiB of memory.
 
 ## Deploy
 
