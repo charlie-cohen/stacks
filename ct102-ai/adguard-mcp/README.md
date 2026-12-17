@@ -1,0 +1,18 @@
+# AdGuard Home MCP
+
+[Samik081/mcp-adguard-home](https://github.com/Samik081/mcp-adguard-home) (MIT), pinned to 0.11.0, so Open WebUI can read AdGuard Home on CT 105.
+
+Status: config only, not yet deployed or tested.
+
+## Deploy
+
+1. Copy this folder to `/opt/adguard-mcp` on CT 102.
+2. `cp .env.example .env && chmod 600 .env`, then set the AdGuard URL, username and password. Single-quote a password that contains `$`.
+3. `docker compose up -d`
+4. In Open WebUI, add an MCP (Streamable HTTP) tool server: `http://adguard-mcp:3000/`
+
+## Safety
+
+- The HTTP transport has **no authentication**. No port is published; only containers on the `ai` network can reach it, and every one of them can call it.
+- `ADGUARD_ACCESS_TIER=read-only` registers read tools only. It is enforced by this server, not by AdGuard: the login itself has full admin rights.
+- Query-log tools expose DNS history to the model.

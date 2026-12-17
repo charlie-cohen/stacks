@@ -1,0 +1,23 @@
+# AdGuard Home MCP server (Samik081/mcp-adguard-home) for Open WebUI.
+# Streamable HTTP at http://adguard-mcp:3000/ on the internal `ai` network.
+# The HTTP transport has NO authentication: never publish a port.
+# read-only tier: status, config and query-log reads only.
+services:
+  adguard-mcp:
+    image: ghcr.io/samik081/mcp-adguard-home:0.11.0
+    container_name: adguard-mcp
+    restart: unless-stopped
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "3000"
+      MCP_ALLOWED_HOSTS: adguard-mcp,localhost,127.0.0.1
+      ADGUARD_URL: ${ADGUARD_URL}
+      ADGUARD_USERNAME: ${ADGUARD_USERNAME}
+      ADGUARD_PASSWORD: ${ADGUARD_PASSWORD}
+      ADGUARD_ACCESS_TIER: read-only
+    networks: [ai]
+
+networks:
+  ai:
+    external: true
