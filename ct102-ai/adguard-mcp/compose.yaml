@@ -1,5 +1,6 @@
 # AdGuard Home MCP server (Samik081/mcp-adguard-home) for Open WebUI.
-# Streamable HTTP at http://adguard-mcp:3000/ on the internal `ai` network.
+# Streamable HTTP at http://adguard-mcp:3000/ on its own `adguard-mcp` network.
+# Only Open WebUI shares it. Create it first: docker network create adguard-mcp
 # The HTTP transport has NO authentication: never publish a port.
 # read-only tier: status, config and query-log reads only.
 services:
@@ -16,8 +17,8 @@ services:
       ADGUARD_USERNAME: ${ADGUARD_USERNAME}
       ADGUARD_PASSWORD: ${ADGUARD_PASSWORD}
       ADGUARD_ACCESS_TIER: read-only
-    networks: [ai]
+    networks: [adguard-mcp]
 
 networks:
-  ai:
+  adguard-mcp:
     external: true
