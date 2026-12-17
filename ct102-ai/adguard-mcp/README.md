@@ -7,7 +7,7 @@ Status: config only, not yet deployed or tested.
 ## Deploy
 
 1. Copy this folder to `/opt/adguard-mcp` on CT 102.
-2. `cp .env.example .env && chmod 600 .env`, then set the AdGuard URL, username and password. Single-quote a password that contains `$`.
+2. `cp .env.example .env && chmod 600 .env`, then set the AdGuard URL, username and password. Use the HTTPS admin address with the name on its certificate (here the plain-HTTP admin port is firewalled off). Single-quote a password that contains `$`.
 3. `docker compose up -d`
 4. In Open WebUI, add an MCP (Streamable HTTP) tool server: `http://adguard-mcp:3000/`
 
