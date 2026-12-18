@@ -65,7 +65,6 @@ One folder per machine or container, each holding the configs that run there.
 | [`ct102-ai/`](ct102-ai) | Proxmox CT 102 (both GPUs) | llama-swap and its model config, Open WebUI + Redis + SearXNG, docling-serve, authentik (single sign-on) |
 | [`ct103-timemachine/`](ct103-timemachine) | Proxmox CT 103 | Samba Time Machine target for Macs |
 | [`ct104-docs/`](ct104-docs) | Proxmox CT 104 | Nextcloud, ONLYOFFICE, Redis, ClamAV, task worker unit |
-| [`ct107-computer/`](ct107-computer) | Proxmox CT 107 | Open WebUI Computer sandbox |
 | [`vm110-opnsense/`](vm110-opnsense) | Proxmox VM 110 | OPNsense router: VLANs, WireGuard, Cloudflare tunnel connector |
 | [`ct106-dash/`](ct106-dash) | Proxmox CT 106 | Homepage dashboard, Beszel monitoring hub (temps, GPUs, alerts), Beszel agent for the host |
 | [`vm100-win11/`](vm100-win11) | Proxmox VM 100 (Windows 11) | Let's Encrypt certificate for Remote Desktop, auto-renewed |
