@@ -1,0 +1,254 @@
+[
+ {
+  "id": "rtx3060-12",
+  "name": "GeForce RTX 3060 12GB",
+  "vendor": "NVIDIA",
+  "vram_gb": 12,
+  "bw_gbs": 360,
+  "tflops": 25,
+  "aliases": [
+   "3060"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx3090",
+  "name": "GeForce RTX 3090",
+  "vendor": "NVIDIA",
+  "vram_gb": 24,
+  "bw_gbs": 936,
+  "tflops": 71,
+  "aliases": [
+   "3090"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx3090ti",
+  "name": "GeForce RTX 3090 Ti",
+  "vendor": "NVIDIA",
+  "vram_gb": 24,
+  "bw_gbs": 1008,
+  "tflops": 80,
+  "aliases": [
+   "3090 ti"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx4060ti-16",
+  "name": "GeForce RTX 4060 Ti 16GB",
+  "vendor": "NVIDIA",
+  "vram_gb": 16,
+  "bw_gbs": 288,
+  "tflops": 44,
+  "aliases": [
+   "4060 ti"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx4070ti",
+  "name": "GeForce RTX 4070 Ti",
+  "vendor": "NVIDIA",
+  "vram_gb": 12,
+  "bw_gbs": 504,
+  "tflops": 80,
+  "aliases": [
+   "4070 ti"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx4070tisuper",
+  "name": "GeForce RTX 4070 Ti SUPER",
+  "vendor": "NVIDIA",
+  "vram_gb": 16,
+  "bw_gbs": 672,
+  "tflops": 88,
+  "aliases": [
+   "4070 ti super"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx4080",
+  "name": "GeForce RTX 4080",
+  "vendor": "NVIDIA",
+  "vram_gb": 16,
+  "bw_gbs": 717,
+  "tflops": 97,
+  "aliases": [
+   "4080"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx4080super",
+  "name": "GeForce RTX 4080 SUPER",
+  "vendor": "NVIDIA",
+  "vram_gb": 16,
+  "bw_gbs": 736,
+  "tflops": 104,
+  "aliases": [
+   "4080 super"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx4090",
+  "name": "GeForce RTX 4090",
+  "vendor": "NVIDIA",
+  "vram_gb": 24,
+  "bw_gbs": 1008,
+  "tflops": 165,
+  "aliases": [
+   "4090"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx5070ti",
+  "name": "GeForce RTX 5070 Ti",
+  "vendor": "NVIDIA",
+  "vram_gb": 16,
+  "bw_gbs": 896,
+  "tflops": 88,
+  "aliases": [
+   "5070 ti"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx5080",
+  "name": "GeForce RTX 5080",
+  "vendor": "NVIDIA",
+  "vram_gb": 16,
+  "bw_gbs": 960,
+  "tflops": 113,
+  "aliases": [
+   "5080"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtx5090",
+  "name": "GeForce RTX 5090",
+  "vendor": "NVIDIA",
+  "vram_gb": 32,
+  "bw_gbs": 1792,
+  "tflops": 210,
+  "aliases": [
+   "5090"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtxa6000",
+  "name": "RTX A6000",
+  "vendor": "NVIDIA",
+  "vram_gb": 48,
+  "bw_gbs": 768,
+  "tflops": 155,
+  "aliases": [
+   "a6000"
+  ],
+  "unified": false
+ },
+ {
+  "id": "l40s",
+  "name": "NVIDIA L40S",
+  "vendor": "NVIDIA",
+  "vram_gb": 48,
+  "bw_gbs": 864,
+  "tflops": 362,
+  "aliases": [
+   "l40s"
+  ],
+  "unified": false
+ },
+ {
+  "id": "a100-80",
+  "name": "NVIDIA A100 80GB",
+  "vendor": "NVIDIA",
+  "vram_gb": 80,
+  "bw_gbs": 2039,
+  "tflops": 312,
+  "aliases": [
+   "a100"
+  ],
+  "unified": false
+ },
+ {
+  "id": "h100",
+  "name": "NVIDIA H100 80GB",
+  "vendor": "NVIDIA",
+  "vram_gb": 80,
+  "bw_gbs": 3350,
+  "tflops": 989,
+  "aliases": [
+   "h100"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rtxpro6000",
+  "name": "RTX PRO 6000 Blackwell",
+  "vendor": "NVIDIA",
+  "vram_gb": 96,
+  "bw_gbs": 1792,
+  "tflops": 500,
+  "aliases": [
+   "pro 6000"
+  ],
+  "unified": false
+ },
+ {
+  "id": "rx7900xtx",
+  "name": "Radeon RX 7900 XTX",
+  "vendor": "AMD",
+  "vram_gb": 24,
+  "bw_gbs": 960,
+  "tflops": 123,
+  "aliases": [
+   "7900 xtx"
+  ],
+  "unified": false
+ },
+ {
+  "id": "m4pro-48",
+  "name": "Apple M4 Pro (48 GB unified)",
+  "vendor": "Apple",
+  "vram_gb": 36,
+  "bw_gbs": 273,
+  "tflops": 17,
+  "aliases": [
+   "m4 pro"
+  ],
+  "unified": true
+ },
+ {
+  "id": "m4max-128",
+  "name": "Apple M4 Max (128 GB unified)",
+  "vendor": "Apple",
+  "vram_gb": 96,
+  "bw_gbs": 546,
+  "tflops": 34,
+  "aliases": [
+   "m4 max"
+  ],
+  "unified": true
+ },
+ {
+  "id": "m3ultra-512",
+  "name": "Apple M3 Ultra (512 GB unified)",
+  "vendor": "Apple",
+  "vram_gb": 384,
+  "bw_gbs": 819,
+  "tflops": 55,
+  "aliases": [
+   "m3 ultra"
+  ],
+  "unified": true
+ }
+]

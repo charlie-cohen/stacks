@@ -1,0 +1,21 @@
+[
+ {
+  "id": "b1",
+  "label": "qwen3.6-27b on the 4080 alone (llama-swap, -np 1)",
+  "hardware": "node1 (Proxmox, CT 102)",
+  "model_id": "qwen3.6-27b",
+  "quant": "Q3_K_M",
+  "ctx_total": 49152,
+  "slots": 1,
+  "kv_type": "q8_0",
+  "gpu_mask": [
+   true,
+   false
+  ],
+  "measured_tg": 42.0,
+  "measured_pp": null,
+  "measured_vram_gb": null,
+  "source": "homelab notes 2026-12-10",
+  "note": "KV type assumed q8_0 (matches speed and the ~64k limit seen). Add measured VRAM from nvidia-smi."
+ }
+]
