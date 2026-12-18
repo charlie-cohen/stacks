@@ -34,6 +34,7 @@ One Proxmox server runs everything, one container per service. Its OPNsense VM i
 | AI pipeline | Document ingest, retrieval, reranking, chat | [ai-pipeline](docs/ai-pipeline.md) |
 | Model management | Two GPUs, models loaded and unloaded on demand | [ai-pipeline](docs/ai-pipeline.md#gpu-and-model-management) |
 | Security | Access control, TLS, encrypted DNS, admin hardening | [security](docs/security.md) |
+| Backups | Where backup copies live and how to make one | [backups](docs/backups.md) |
 | Lessons learned | What broke and how I fixed it | [lessons-learned](docs/lessons-learned.md) |
 | Command reference | Commands, concepts and troubleshooting used across the lab | [homelab-commands-reference](docs/homelab-commands-reference.md) |
 | Scaling | What I would change to run this for a team | [scaling-to-a-team](docs/scaling-to-a-team.md) |

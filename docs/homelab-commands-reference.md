@@ -528,7 +528,7 @@ pct snapshot 105 post_cutover; pct listsnapshot 105
 pct exec 101 -- runuser -u postgres -- psql -c '\l'      # DBs live in a native Postgres, not Docker
 cat /etc/pve/firewall/cluster.fw; cat /etc/pve/firewall/102.fw
 pvecm updatecerts --force                                  # regenerate cluster certs after a rename
-vzdump 102 --storage VolII --mode snapshot                 # no backup job exists yet, a known gap
+vzdump 102 --storage VolII --mode snapshot                 # no scheduled backup job exists yet, a known gap; see docs/backups.md
 dmesg -T | grep -i -E 'nvme|dmar|i/o error'
 lspci -nnk | grep -A3 -i vga                                # passthrough device and driver
 ```
@@ -609,4 +609,4 @@ Get-ScheduledTask | ? TaskName -like 'simple-acme*'
 | Homepage and Beszel | /opt/docker/homepage, /opt/docker/beszel (CT 106) |
 | Tunnel config versions, dashboard steps | project files: https/, dashboard/ |
 | Public sanitized stacks | github.com/<owner>/stacks (per-CT folders, PRs only) |
-| Dated config backups | \*.bak-YYYY-MM-DD-reason next to each file; delete after about a week |
+| Dated config backups | \*.bak-YYYY-MM-DD-reason next to each file while editing, then copied to `/srv/backups/<host>/<date>-<reason>/` on node1 (see docs/backups.md) |

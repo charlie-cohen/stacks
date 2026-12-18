@@ -31,5 +31,5 @@
 
 ## Known gaps I am closing
 
-- Backups of host configuration and service data, with tested restores.
+- Scheduled, off-box backups of host configuration and service data, with tested restores. Copies are already kept in one place; see [backups](backups.md).
 - Single sign-on for the remaining services (Nextcloud, Proxmox, ONLYOFFICE).
