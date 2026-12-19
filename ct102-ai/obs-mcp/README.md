@@ -1,9 +1,14 @@
+# obs-mcp: moved
+
+The service definition now lives in the combined MCP stack: [`../mcp`](../mcp) (same container name `obs-mcp`, same URL
+`http://obs-mcp:8000/mcp`, now on its own `mcp-obs` network instead of `ai`). The notes below still apply.
+
 # obs-mcp
 
 [obs-mcp](https://www.npmjs.com/package/obs-mcp) (OBS WebSocket tools for MCP clients),
 exposed over Streamable HTTP with [supergateway](https://github.com/supercorp-ai/supergateway).
 
-- Endpoint (internal only): `http://obs-mcp:8000/mcp` on the external Docker network `ai`
+- Endpoint (internal only): `http://obs-mcp:8000/mcp` on the `mcp-obs` Docker network (shared only with Open WebUI)
 - Health: `http://obs-mcp:8000/healthz`
 - No host ports are published. Clients must send the API key from `.env`.
 - Versions are pinned in `compose.yaml` (supergateway 4.4.0, obs-mcp 1.1.0, node 22.22-alpine).
@@ -11,8 +16,8 @@ exposed over Streamable HTTP with [supergateway](https://github.com/supercorp-ai
 ## Setup
 
 1. In OBS: Tools > WebSocket Server Settings, enable the server and set a password.
-2. `cp .env.example .env && chmod 600 .env`, then fill in the three values.
-3. `docker compose up -d`; check `docker compose logs` for "Identified with OBS WebSocket server".
+2. Fill in the three `OBS_*` / `SUPERGATEWAY_API_KEY` values in the combined stack's `.env` (`../mcp/.env.example`).
+3. `docker compose up -d` in the combined stack; check `docker compose logs` for "Identified with OBS WebSocket server".
 4. In Open WebUI add an MCP (Streamable HTTP) tool server with the URL above and the key as a Bearer token.
 
 ## Notes
