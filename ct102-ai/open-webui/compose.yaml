@@ -20,6 +20,9 @@ services:
     networks:
       - ai
       - adguard-mcp
+      - mcp-proxmox
+      - mcp-obs
+      - mcp-npm
 
   redis:
     image: redis:latest
@@ -81,4 +84,10 @@ networks:
   adguard-mcp:
     external: true
   ai:
+    external: true
+  mcp-proxmox:
+    external: true
+  mcp-obs:
+    external: true
+  mcp-npm:
     external: true
