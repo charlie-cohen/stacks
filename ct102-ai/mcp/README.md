@@ -15,6 +15,11 @@ uses, so moving servers between stacks does not change the tool URLs.
 
 Open WebUI's compose file joins `adguard-mcp`, `mcp-proxmox`, `mcp-obs` and `mcp-npm` (see `../open-webui/compose.yaml`).
 
+> **Deployed by doco-cd since 2026-12-19.** The live copy of this stack lives in a private Forgejo repo (`homelab-deploy`, folder
+> `mcp/`) and [doco-cd](https://github.com/kimdre/doco-cd) on CT 102 deploys it on push (polling). Secrets are a SOPS/age-encrypted
+> env file in that repo; the age key stays on CT 102. Change the stack there, not in `/opt/mcp` on the host (kept only as a rollback
+> copy), and the nightly updater skips `/opt/mcp/`. This folder is the public, sanitized reference.
+
 ## Proxmox setup (on the PVE node, once)
 
 A dedicated user and token, separate from any other automation. The role covers guest management
