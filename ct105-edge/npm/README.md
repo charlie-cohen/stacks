@@ -78,3 +78,16 @@ ssh -L 8050:127.0.0.1:8050 root@<edge-ip>
 ```
 
 From there, clear the **Advanced** field on `npm.lan.<domain>` to drop the authentik check.
+
+### API port for the NPM MCP server
+
+NPM's API runs on the same container port as the admin UI (8000). Besides the loopback-only `8050` mapping above, the compose file
+maps host port `8051` to it on the address in `NPM_API_BIND` so the MCP server on CT 102 (`../../ct102-ai/mcp`) can log in with its own
+View-only NPM user. Only CT 102 should reach it, so add these two lines to the CT's Proxmox firewall file, in this order (accept first):
+
+```
+IN ACCEPT -source <ct102-ip> -p tcp -dport 8051 -log nolog # CT 102 npm-mcp -> NPM API
+IN DROP -p tcp -dport 8051 -log nolog # NPM API: CT 102 only
+```
+
+Recreating the `npm` container to add the mapping drops all proxying for about ten seconds. Do it before you need it, not mid-change.
