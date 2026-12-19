@@ -1,9 +1,10 @@
-# Proxmox MCP server (ProxmoxMCP-Plus).
-# Native Streamable HTTP at http://proxmox-mcp:8000/mcp on the internal `ai` network.
-# No published port: only containers on `ai` can reach it, and every call needs MCP_API_KEY.
+# All MCP servers for Open WebUI / Omega in one stack on CT 102 (merged from the separate proxmox, adguard-mcp and obs-mcp stacks).
+# One .env (mode 600). No published ports. Every server sits on its OWN network and only Open WebUI is attached to all of them,
+# so one MCP server cannot reach another. Container names are the hostnames Open WebUI uses:
+#   http://proxmox-mcp:8000/mcp   http://adguard-mcp:3000/   http://obs-mcp:8000/mcp   http://npm-mcp:8000/mcp
 services:
+  # Proxmox MCP (ProxmoxMCP-Plus). The published GHCR image is not pullable (denied), so build from the pinned upstream commit.
   proxmox-mcp:
-    # The published GHCR image is not pullable (denied), so build from the pinned upstream commit.
     image: local/proxmoxmcp-plus:build
     build: https://github.com/RekklesNA/ProxmoxMCP-Plus.git#555859a
     container_name: proxmox-mcp
@@ -18,8 +19,129 @@ services:
       MCP_TOOL_DENYLIST: execute_vm_command,execute_container_command
     volumes:
       - ./proxmox-config/config.json:/app/proxmox-config/config.json:ro
-    networks: [ai]
+    networks: [mcp-proxmox]
+
+  # AdGuard Home MCP (Samik081/mcp-adguard-home). Its HTTP transport has NO authentication: never publish a port.
+  adguard-mcp:
+    image: ghcr.io/samik081/mcp-adguard-home:0.11.0
+    container_name: adguard-mcp
+    restart: unless-stopped
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "3000"
+      MCP_ALLOWED_HOSTS: adguard-mcp,localhost,127.0.0.1
+      ADGUARD_URL: ${ADGUARD_URL}
+      ADGUARD_USERNAME: ${ADGUARD_USERNAME}
+      ADGUARD_PASSWORD: ${ADGUARD_PASSWORD}
+      ADGUARD_ACCESS_TIER: read-only
+    networks: [adguard-mcp]
+
+  # OBS MCP: obs-mcp behind supergateway; only the allowlisted tools are exposed (see README).
+  obs-mcp:
+    image: node:22.22-alpine
+    container_name: obs-mcp
+    restart: unless-stopped
+    environment:
+      OBS_WEBSOCKET_URL: ${OBS_WEBSOCKET_URL}
+      OBS_WEBSOCKET_PASSWORD: ${OBS_WEBSOCKET_PASSWORD}
+      SUPERGATEWAY_API_KEY: ${SUPERGATEWAY_API_KEY}
+    command:
+      - npx
+      - -y
+      - supergateway@4.4.0
+      - --stdio
+      - npx -y obs-mcp@1.1.0
+      - --outputTransport
+      - streamableHttp
+      - --port
+      - "8000"
+      - --streamableHttpPath
+      - /mcp
+      - --stateful
+      - --tools
+      - obs-get-version
+      - --tools
+      - obs-get-stats
+      - --tools
+      - obs-get-video-settings
+      - --tools
+      - obs-get-scene-list
+      - --tools
+      - obs-get-current-scene
+      - --tools
+      - obs-get-preview-scene
+      - --tools
+      - obs-get-studio-mode
+      - --tools
+      - obs-get-scene-items
+      - --tools
+      - obs-get-scene-item-transform
+      - --tools
+      - obs-get-scene-item-id
+      - --tools
+      - obs-get-input-kind-list
+      - --tools
+      - obs-get-input-list
+      - --tools
+      - obs-get-input-settings
+      - --tools
+      - obs-get-special-inputs
+      - --tools
+      - obs-get-filter-kind-list
+      - --tools
+      - obs-get-source-filter-list
+      - --tools
+      - obs-get-source-filter
+      - --tools
+      - obs-get-source-screenshot
+      - --tools
+      - obs-create-scene
+      - --tools
+      - obs-create-input
+      - --tools
+      - obs-create-scene-item
+      - --tools
+      - obs-set-scene-item-transform
+      - --tools
+      - obs-set-scene-item-enabled
+      - --tools
+      - obs-set-input-settings
+      - --tools
+      - obs-remove-scene-item
+      - --healthEndpoint
+      - /healthz
+    networks: [mcp-obs]
+
+  # Nginx Proxy Manager MCP (b3nw/nginx-proxy-manager-mcp 0.0.8; pin the digest after the first pull).
+  # Write tools stay OFF until NPM_MCP_ENABLE_DESTRUCTIVE_TOOLS=true AND the NPM user has manage rights.
+  npm-mcp:
+    image: ghcr.io/b3nw/nginx-proxy-manager-mcp:0.0.8
+    container_name: npm-mcp
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    environment:
+      NPM_API_URL: ${NPM_API_URL}
+      NPM_IDENTITY: ${NPM_IDENTITY}
+      NPM_SECRET: ${NPM_SECRET}
+      NPM_MCP_TRANSPORT: http
+      NPM_MCP_HOST: 0.0.0.0
+      NPM_MCP_PORT: "8000"
+      # Required: without a token this server accepts every request.
+      NPM_MCP_AUTH_TOKEN: ${NPM_MCP_AUTH_TOKEN}
+      NPM_MCP_ENABLE_DESTRUCTIVE_TOOLS: ${NPM_MCP_ENABLE_DESTRUCTIVE_TOOLS:-false}
+    networks: [mcp-npm]
 
 networks:
-  ai:
-    external: true
+  mcp-proxmox:
+    name: mcp-proxmox
+  mcp-obs:
+    name: mcp-obs
+  mcp-npm:
+    name: mcp-npm
+  adguard-mcp:
+    name: adguard-mcp
